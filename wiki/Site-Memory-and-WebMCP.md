@@ -32,13 +32,13 @@ BrowserBridge routines example.com --reset-profile
 
 A **Routine** collapses a 5–10 step UI interaction into a single deterministic tool call (`browser_routine_run` in MCP or `page.run_routine(...)` in Python).
 
-### Built-In 24-Site Timestamped Playbooks (`v0.13.1` · `PATCH x.y.Z` Policy)
+### Built-In 30-Site Timestamped Playbooks (`v0.13.2` · `PATCH x.y.Z` Policy)
 
-Browser Bridge ships **24 standalone, git-tracked JSON playbooks** in [`routines/*.json`](https://github.com/dcluomax/browser-bridge/tree/main/routines), governed by [[Versioning and Site JSON Policy]] (adding or updating `routines/*.json` increments the **3rd SemVer digit `PATCH 0.10.Z`** with refreshed ISO-8601 UTC `verifiedAt` and `updatedAt` timestamps):
+Browser Bridge ships **30 standalone, git-tracked JSON playbooks** in [`routines/*.json`](https://github.com/dcluomax/browser-bridge/tree/main/routines), governed by [[Versioning and Site JSON Policy]] (adding or updating `routines/*.json` increments the **3rd SemVer digit `PATCH 0.13.Z`** with refreshed ISO-8601 UTC `verifiedAt` and `updatedAt` timestamps):
 
 - **Upgrade Auto-Merge (`seed.verifiedAt >= disk.updatedAt`):** Refreshes outdated built-in routines and `accessProfile` latency settings automatically while keeping custom user routines, learned pitfalls, and notes untouched.
 - **Website-Redesign Drift Detection (`[STALE]`):** After `>= 2` consecutive selector or timeout failures on a routine, Browser Bridge flags it `[STALE - DOM may have changed]` with `staleReason`.
-- **Path-Scoped Apps, Aliases & Dynamic URL Variables:** Distinguishes `docs.google.com/document` vs `docs.google.com/spreadsheets`, resolves friendly aliases (`google-docs`, `google-sheets`, `google-excel`, `gmail`, `chatgpt`, `claude`, `perplexity`, `notion`, `hf`, `npm`, `pypi`, `arxiv`, `linkedin`, `medium`, `drawio`, `hn`), supports `op: "fetch"` (`stripHtml`), `{{param:urlencode}}`, Python `**kwargs`, and injects `{{url.docId}}`, `{{url.gid}}`, `{{url.repo}}`, `{{url.arxivId}}`, `{{url.cleanPath}}`, and `{{url.origin}}`.
+- **Path-Scoped Apps, Aliases & Dynamic URL Variables:** Distinguishes `docs.google.com/document` vs `docs.google.com/spreadsheets`, resolves friendly aliases (`google-docs`, `google-sheets`, `google-excel`, `gmail`, `chatgpt`, `claude`, `perplexity`, `notion`, `hf`, `npm`, `pypi`, `arxiv`, `linkedin`, `medium`, `drawio`, `hn`, `leetcode`, `musescore`, `sharepoint`, `azdo`, `gitea`, `codeberg`, `weverse`), supports `op: "fetch"` (`stripHtml`), `{{param:urlencode}}`, Python `**kwargs`, and injects `{{url.docId}}`, `{{url.gid}}`, `{{url.repo}}`, `{{url.arxivId}}`, `{{url.cleanPath}}`, and `{{url.origin}}`.
 
 | Playbook JSON | Built-in Routines | Network-Excluded / `0-Net` Speedup |
 | --- | --- | --- |
@@ -53,7 +53,8 @@ Browser Bridge ships **24 standalone, git-tracked JSON playbooks** in [`routines
 | `github.com.json`, `huggingface.co.json`, `npmjs.com.json`, `notion.so.json` | `read_main_content`, `search_repo_issues` / `read_model_card` / `read_package_readme` / `read_page`, `quick_find` | **`13 ms`** npm · **`18 ms`** HF · **`50 ms`** GitHub/Notion `0-Net` full read (0 header truncation) |
 | `chatgpt.com.json`, `claude.ai.json` | `draft_prompt`, `ask_and_wait`, `read_conversation`, `new_chat` | **`35–37 ms` `0-Net` read** · **`117 ms` safe draft** · deterministic Stop-button wait |
 | `reddit.com.json`, `x.com.json` | `browse_subreddit`, `fetch_subreddit_json`, `read_thread_json` / `search_posts`, `read_timeline_posts`, `draft_post`, `draft_reply` | **`99 ms`** Reddit `.json?raw_json=1` · **`5–6 ms` `0-Net` snap** · **`~45 ms` X timeline read** |
-| `diagrams.net.json`, `amazon.com.json`, `finance.yahoo.com.json`, `youtube.com.json`, `wikipedia.org.json`, `news.ycombinator.com.json`, `stackoverflow.com.json` | Diagram XML R/W, product search, ticker quote, video transcript, Wiki prose, HN 30 stories, SO Q&A | **`660 ms`** draw.io XML · **`51 ms` `0-Net`** Yahoo quote · **`52 ms` `0-Net`** 35k-char Wiki · **`32 ms` `0-Net`** HN 30/30 |
+| `diagrams.net.json`, `amazon.com.json`, `finance.yahoo.com.json`, `youtube.com.json`, `wikipedia.org.json`, `news.ycombinator.com.json`, `stackoverflow.com.json` | Diagram XML R/W, product search, ticker quote, video transcript, Wiki prose, HN 30 stories + Algolia API, SO Q&A | **`660 ms`** draw.io XML · **`51 ms` `0-Net`** Yahoo quote · **`52 ms` `0-Net`** 35k-char Wiki · **`32 ms` `0-Net`** HN 30/30 |
+| `sharepoint.com.json`, `weverse.io.json`, `gitea.com.json`, `musescore.com.json`, `leetcode.com.json`, `dev.azure.com.json` | SharePoint/`WacFrame` workbooks, Weverse Shop, Gitea/Codeberg Actions logs, MuseScore metadata, LeetCode Monaco/tests, Azure DevOps `.bolt-page` | **`35.9 s -> ~1.6 s`** SharePoint · **`17.1×`** Weverse · **`21.4 s -> ~450 ms`** Actions SSE · **`13.3 s -> ~120 ms`** MuseScore |
 
 ### Defining Custom Domain Routines
 Agents (or users) can save reusable routines via `browser_routine_save`:

@@ -1,6 +1,6 @@
-# Upgrade Notes (`v0.7.0` / `v0.10.x` / `v0.11.x` / `v0.12.0` → `v0.13.1`)
+# Upgrade Notes (`v0.7.0` / `v0.10.x` / `v0.11.x` / `v0.12.0` / `v0.13.x` → `v0.13.2`)
 
-**Browser Bridge `v0.13.1`** introduces **Structured Live-Tab Diagnostics & Reversible Temporary Patches** (`browser_styles`, `browser_layout`, `browser_dom_baseline`, `browser_patch`, `browser_performance`, `browser_har`, `browser_debugger`, `browser_intercept`, and `Page.temporary_patch`), **Verified Deterministic Packaging & Transactional Updates (`scripts/distribution.py`)**, **Zero-Collision Sub-Millisecond Multi-Browser Auto-Routing**, and **Zero-Dependency Native HLS/fMP4 Media Retrieval (`browser_media` / `browser_download`)**, alongside **Quality-Constrained `SiteLearner` v2 (`waitForDomQuiet`)** and **24 built-in timestamped playbooks (`routines/*.json`)**.
+**Browser Bridge `v0.13.2`** expands built-in playbooks to **30 log-optimized timestamped `routines/*.json` playbooks** (+6 new sites: `sharepoint.com`, `weverse.io`, `gitea.com`/`codeberg.org`, `musescore.com`, `leetcode.com`, `dev.azure.com` + 10 tuned playbooks), building on **Structured Live-Tab Diagnostics & Reversible Temporary Patches** (`browser_styles`, `browser_layout`, `browser_dom_baseline`, `browser_patch`, `browser_performance`, `browser_har`, `browser_debugger`, `browser_intercept`, and `Page.temporary_patch`), **Verified Deterministic Packaging & Transactional Updates (`scripts/distribution.py`)**, **Zero-Collision Sub-Millisecond Multi-Browser Auto-Routing**, **Zero-Dependency Native HLS/fMP4 Media Retrieval (`browser_media` / `browser_download`)**, and **Quality-Constrained `SiteLearner` v2 (`waitForDomQuiet`)**.
 
 ---
 

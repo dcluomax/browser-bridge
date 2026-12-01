@@ -585,10 +585,10 @@ test('Commands navigate invokes waitForDomQuiet via callFrame (top-level Promise
   }
 });
 
-test('all 24 seed routines/*.json files preserve schemaVersion 2, readinessSelector, and broadened google SERP locators', () => {
+test('all 30 seed routines/*.json files preserve schemaVersion 2, readinessSelector, and broadened google SERP locators', () => {
   const routinesDir = join(process.cwd(), '..', 'routines');
   const files = readdirSync(routinesDir).filter((f) => f.endsWith('.json'));
-  assert.equal(files.length, 24);
+  assert.equal(files.length, 30);
 
   for (const file of files) {
     const parsed = JSON.parse(readFileSync(join(routinesDir, file), 'utf8'));

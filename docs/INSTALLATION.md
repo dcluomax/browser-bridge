@@ -36,15 +36,15 @@ A skipped build with the wrong version is not accepted.
 
 ## Windows: verified offline package
 
-Obtain the target ZIP (`browser-bridge-0.13.1-windows-x86_64.zip` or `windows-aarch64.zip`),
+Obtain the target ZIP (`browser-bridge-0.13.2-windows-x86_64.zip` or `windows-aarch64.zip`),
 matching JSON descriptor, and `.SHA256SUMS` file from the official GitHub Release or a trusted local builder.
 Check the checksum before you run its installer.
 Extract only its `scripts` directory to a new local folder and keep the package ZIP intact.
 
 ```powershell
 .\scripts\install.ps1 `
-  -PrebuiltPackage .\browser-bridge-0.13.1-windows-x86_64.zip `
-  -ExpectedVersion 0.13.1 -Browsers edge,chrome,firefox
+  -PrebuiltPackage .\browser-bridge-0.13.2-windows-x86_64.zip `
+  -ExpectedVersion 0.13.2 -Browsers edge,chrome,firefox
 ```
 
 The installer uses the adjacent matching JSON descriptor automatically, or pass `-Descriptor <path>`.
@@ -54,7 +54,7 @@ Use `-ValidateOnly` to verify the archive without changing registrations or conf
 
 ```powershell
 .\scripts\install.ps1 -ValidateOnly `
-  -PrebuiltPackage .\browser-bridge-0.13.1-windows-x86_64.zip
+  -PrebuiltPackage .\browser-bridge-0.13.2-windows-x86_64.zip
 ```
 
 The default install directory is `%LOCALAPPDATA%\BrowserBridge`.
@@ -167,8 +167,8 @@ From a verified prebuilt package:
 
 ```bash
 bash scripts/install.sh \
-  --prebuilt-package browser-bridge-0.13.1-linux-x86_64.zip \
-  --version 0.13.1 --browser firefox
+  --prebuilt-package browser-bridge-0.13.2-linux-x86_64.zip \
+  --version 0.13.2 --browser firefox
 ```
 
 Use the matching `macos-*` or `*-aarch64` package for your platform.
@@ -195,7 +195,7 @@ These manual commands do not run on a timer unless you explicitly enable Windows
 $manager = "$env:LOCALAPPDATA\BrowserBridge\tools\distribution.py"
 python $manager check
 python $manager apply --require-idle
-python $manager pin --version 0.13.1
+python $manager pin --version 0.13.2
 python $manager unpin
 python $manager rollback
 python $manager repair
@@ -204,7 +204,7 @@ python $manager repair
 On Linux/macOS, use `python3 ~/.browser-bridge/tools/distribution.py`.
 
 `check` queries only `https://api.github.com/repos/dcluomax/browser-bridge/releases`.
-Use `--version 0.13.1` to request an exact tag.
+Use `--version 0.13.2` to request an exact tag.
 Optionally set `GITHUB_TOKEN` in your environment if you hit unauthenticated GitHub API rate limits;
 the installer never saves or forwards the token to asset CDNs.
 

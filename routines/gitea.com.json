@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 2,
+  "domain": "gitea.com",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Eliminates 21,381 ms Gitea/Forgejo Actions SSE log-stream onload stalls (~450 ms via domcontentloaded + .page-content/.job-step-logs readinessSelector)",
+  "accessProfile": {
+    "preferredWaitUntil": "domcontentloaded",
+    "hydrationSettleMs": 150,
+    "readinessQuietMs": 65,
+    "readinessSelector": ".page-content, .repository, #issue-list, .job-step-logs, main",
+    "preferredSnapshotFrames": "top",
+    "submitSettleMs": 100
+  },
+  "notes": [
+    "Gitea and Forgejo (gitea.com, codeberg.org) keep live Server-Sent Events (EventSource) streams open on Actions workflow runs (/actions/runs/...) that hang window.onload for 20+ seconds; Browser Bridge uses domcontentloaded + top-frame.",
+    "Use \"read_repo_or_pr\" for clean repository/PR/issue content or \"read_action_run\" to inspect CI job step logs immediately without SSE timeouts."
+  ],
+  "pitfalls": [],
+  "routines": {
+    "read_repo_or_pr": {
+      "name": "read_repo_or_pr",
+      "description": "Extracts repository README, pull request discussion/diff, or issue thread from .page-content / .repository.",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "query",
+          "params": {
+            "operation": "innerText",
+            "maxChars": 60000,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": ".repository, .page-content, main, body" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "saveAs": "content",
+          "optional": false
+        }
+      ]
+    },
+    "read_action_run": {
+      "name": "read_action_run",
+      "description": "Extracts Gitea/Forgejo Actions workflow run status and visible job step logs without waiting on live SSE streams.",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "query",
+          "params": {
+            "operation": "innerText",
+            "maxChars": 60000,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": ".job-step-logs, .run-view, .repository, .page-content, main, body" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "saveAs": "logs",
+          "optional": false
+        }
+      ]
+    }
+  }
+}

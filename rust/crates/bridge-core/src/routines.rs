@@ -126,7 +126,13 @@ fn resolve_site_alias(raw: &str) -> Option<&'static str> {
         "google" | "google-search" => Some("google.com"),
         "drawio" | "draw.io" | "www.draw.io" => Some("diagrams.net"),
         "twitter" | "twitter.com" | "www.twitter.com" => Some("x.com"),
-        "hn" | "hackernews" => Some("news.ycombinator.com"),
+        "hn" | "hackernews" | "hn.algolia.com" => Some("news.ycombinator.com"),
+        "leetcode" | "www.leetcode.com" | "leetcode.cn" => Some("leetcode.com"),
+        "musescore" | "www.musescore.com" => Some("musescore.com"),
+        "sharepoint" => Some("sharepoint.com"),
+        "azdo" | "ado" | "azure-devops" => Some("dev.azure.com"),
+        "gitea" | "forgejo" | "codeberg" | "codeberg.org" | "www.codeberg.org" => Some("gitea.com"),
+        "weverse" | "shop.weverse.io" => Some("weverse.io"),
         _ => None,
     }
 }
@@ -331,7 +337,15 @@ pub fn domain_candidates(url_or_domain: &str) -> Vec<String> {
         let tail2 = format!("{}.{}", parts[parts.len() - 2], parts[parts.len() - 1]);
         let is_multi_app_umbrella = matches!(
             tail2.as_str(),
-            "google.com" | "github.io" | "googleusercontent.com" | "amazonaws.com" | "azurewebsites.net"
+            "google.com"
+                | "github.io"
+                | "googleusercontent.com"
+                | "amazonaws.com"
+                | "azurewebsites.net"
+                | "azure.com"
+                | "azure.net"
+                | "vercel.app"
+                | "visualstudio.com"
         ) && !primary.starts_with("www.");
         if tail2.len() >= 5 && !is_multi_app_umbrella && !out.contains(&tail2) {
             out.push(tail2);
@@ -1611,6 +1625,12 @@ const EMBEDDED_PLAYBOOK_JSONS: &[(&str, &str)] = &[
     ("amazon.com", include_str!("../../../../routines/amazon.com.json")),
     ("news.ycombinator.com", include_str!("../../../../routines/news.ycombinator.com.json")),
     ("finance.yahoo.com", include_str!("../../../../routines/finance.yahoo.com.json")),
+    ("leetcode.com", include_str!("../../../../routines/leetcode.com.json")),
+    ("musescore.com", include_str!("../../../../routines/musescore.com.json")),
+    ("sharepoint.com", include_str!("../../../../routines/sharepoint.com.json")),
+    ("dev.azure.com", include_str!("../../../../routines/dev.azure.com.json")),
+    ("gitea.com", include_str!("../../../../routines/gitea.com.json")),
+    ("weverse.io", include_str!("../../../../routines/weverse.io.json")),
 ];
 
 fn parse_embedded_playbook(key: &str) -> Option<SitePlaybook> {
@@ -1678,10 +1698,32 @@ fn builtin_domain_key(domain: &str) -> Option<&'static str> {
         Some("stackoverflow.com")
     } else if domain == "amazon.com" || domain == "www.amazon.com" {
         Some("amazon.com")
-    } else if domain == "news.ycombinator.com" {
+    } else if domain == "news.ycombinator.com" || domain == "hn.algolia.com" {
         Some("news.ycombinator.com")
     } else if domain == "finance.yahoo.com" {
         Some("finance.yahoo.com")
+    } else if domain == "leetcode.com" || domain.ends_with(".leetcode.com") || domain == "leetcode.cn" {
+        Some("leetcode.com")
+    } else if domain == "musescore.com" || domain.ends_with(".musescore.com") {
+        Some("musescore.com")
+    } else if domain == "sharepoint.com" || domain.ends_with(".sharepoint.com") {
+        Some("sharepoint.com")
+    } else if domain == "dev.azure.com"
+        || (domain.ends_with(".visualstudio.com")
+            && !domain.starts_with("pkgs.")
+            && domain != "marketplace.visualstudio.com"
+            && domain != "code.visualstudio.com")
+    {
+        Some("dev.azure.com")
+    } else if domain == "gitea.com"
+        || domain.ends_with(".gitea.com")
+        || domain == "gitea.io"
+        || domain == "codeberg.org"
+        || domain.ends_with(".codeberg.org")
+    {
+        Some("gitea.com")
+    } else if domain == "weverse.io" || domain.ends_with(".weverse.io") {
+        Some("weverse.io")
     } else {
         None
     }
@@ -5517,7 +5559,17 @@ mod tests {
             ("https://stackoverflow.com/questions/1", "stackoverflow.com", "read_qa"),
             ("https://www.amazon.com/", "amazon.com", "search_products"),
             ("https://news.ycombinator.com/", "news.ycombinator.com", "read_front_page"),
+            ("https://hn.algolia.com/?q=rust", "news.ycombinator.com", "search_hn_api"),
             ("https://finance.yahoo.com/quote/MSFT/", "finance.yahoo.com", "lookup_quote"),
+            ("https://leetcode.com/problems/two-sum/", "leetcode.com", "read_problem"),
+            ("https://musescore.com/sheetmusic", "musescore.com", "read_score_metadata"),
+            ("https://contoso.sharepoint.com/sites/eng", "sharepoint.com", "read_page_or_workbook"),
+            ("https://contoso-my.sharepoint.com/:x:/g/personal/doc", "sharepoint.com", "read_page_or_workbook"),
+            ("https://dev.azure.com/contoso/project/_git/repo", "dev.azure.com", "read_main_view"),
+            ("https://contoso.visualstudio.com/project", "dev.azure.com", "read_main_view"),
+            ("https://gitea.com/gitea/act_runner/actions/runs/1", "gitea.com", "read_action_run"),
+            ("https://codeberg.org/forgejo/forgejo", "gitea.com", "read_repo_or_pr"),
+            ("https://shop.weverse.io/en/shop/USD", "weverse.io", "search_shop"),
         ];
         for (url, expected_domain, expected_routine) in targets {
             let pb = resolve_playbook(url).unwrap_or_else(|| panic!("missing playbook for {url}"));

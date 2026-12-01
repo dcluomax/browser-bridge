@@ -5,14 +5,14 @@
 <br />
 
 [![CI](https://github.com/dcluomax/browser-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/dcluomax/browser-bridge/actions/workflows/ci.yml)
-[![Release v0.13.1](https://img.shields.io/badge/Release-v0.13.1-0ea5e9)](https://github.com/dcluomax/browser-bridge/releases/latest)
+[![Release v0.13.2](https://img.shields.io/badge/Release-v0.13.2-0ea5e9)](https://github.com/dcluomax/browser-bridge/releases/latest)
 [![100% Local](https://img.shields.io/badge/100%25%20Local-0%20Cloud%20Relay-0284c7)](#four-core-pillars-local--secure--fast--self-evolving)
 [![Zero-Port Secure](https://img.shields.io/badge/Secure-0%20TCP%20Ports%20%7C%203--Layer%20ACL-059669)](docs/SECURITY_MODEL.md)
 [![Native Fast](https://img.shields.io/badge/FAST-~1.1ms%20Rust%20Pipe%20IPC-d97706)](#four-core-pillars-local--secure--fast--self-evolving)
-[![Self-Evolving](https://img.shields.io/badge/Website%20Optimizations-24%20Site%20JSONs%20%7C%20Up%20to%201800x%20Faster-6366f1)](#website-optimizations)
+[![Self-Evolving](https://img.shields.io/badge/Website%20Optimizations-30%20Site%20JSONs%20%7C%20Up%20to%201800x%20Faster-6366f1)](#website-optimizations)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2563eb.svg)](LICENSE)
 
-**English** · **[简体中文](README.zh-CN.md)** · **[Website Optimizations](#website-optimizations)** · **[1-Prompt Install](docs/INSTALL.md)** · **[Safe Installs & Updates](docs/INSTALLATION.md)** · **[Structured Debugging](docs/DEBUGGING.md)** · **[Upgrade Notes (v0.13.1)](docs/UPGRADE.md)** · **[Versioning Policy](docs/VERSIONING.md)** · **[Usage Guide](docs/USAGE.md)** · **[Feature Deep Dive](docs/FEATURES.md)** · **[Python SDK](python/README.md)** · **[Wiki](https://github.com/dcluomax/browser-bridge/wiki)**
+**English** · **[简体中文](README.zh-CN.md)** · **[Website Optimizations](#website-optimizations)** · **[1-Prompt Install](docs/INSTALL.md)** · **[Safe Installs & Updates](docs/INSTALLATION.md)** · **[Structured Debugging](docs/DEBUGGING.md)** · **[Upgrade Notes (v0.13.2)](docs/UPGRADE.md)** · **[Versioning Policy](docs/VERSIONING.md)** · **[Usage Guide](docs/USAGE.md)** · **[Feature Deep Dive](docs/FEATURES.md)** · **[Python SDK](python/README.md)** · **[Wiki](https://github.com/dcluomax/browser-bridge/wiki)**
 
 </div>
 
@@ -31,7 +31,7 @@ Unlike headless browser drivers (Playwright, Selenium, Puppeteer) or cloud brows
 | **1. 100% LOCAL** | Runs strictly on your machine inside your daily browser — zero cloud relays, zero remote containers, zero WebDriver downloads | Instant access to your live corporate SSO, MFA sessions, cookies, and extensions with zero re-login friction |
 | **2. ZERO-PORT SECURE** | **0 open TCP/WebSocket ports**; OS-authenticated Windows SID Named Pipes (`CurrentUserOnly`) & `0700`/`0600` Unix sockets + **3-layer Read-Only / Read-Write ACLs** + password/JWT redaction | Web pages and other OS users cannot reach the bridge; unshared personal tabs remain completely invisible |
 | **3. NATIVE FAST** | **~1.5 MB standalone Rust binary** (~8 MB RAM), **`< 0.2 ms`–`~1.1 ms` Direct Pipe RTT**, event-driven **`O(1)` zero-collision multi-browser/profile `tabId` router**, 1-RTT lazy DOM engine, focus-free screenshots, zero-dep HLS/fMP4 media downloader, and 0-dep Python SDK | Sub-millisecond local IPC across simultaneous Edge, Chrome, Brave & Firefox profiles with zero Node/Python driver bloat |
-| **4. SELF-EVOLVING** | **Zero-config engine mitigations** + **quality-constrained `SiteLearner` v2** (`waitForDomQuiet` DOM readiness, content-completeness floor) + **24 timestamped `routines/*.json`** (`schemaVersion: 2`, `PATCH` `N=20` gate, semantic relocation & `[STALE]` guard) + **`browser_demonstrate`** + W3C **WebMCP** | Eliminates multi-second post-network stalls (up to **15×–1,800×** on stalled third-party/SSE baselines) while enforcing **`>= 80–85%` content completeness** so fast reads never return unhydrated shells |
+| **4. SELF-EVOLVING** | **Zero-config engine mitigations** + **quality-constrained `SiteLearner` v2** (`waitForDomQuiet` DOM readiness, content-completeness floor) + **30 timestamped `routines/*.json`** (`schemaVersion: 2`, `PATCH` `N=20` gate, semantic relocation & `[STALE]` guard) + **`browser_demonstrate`** + W3C **WebMCP** | Eliminates multi-second post-network stalls (up to **15×–1,800×** on stalled third-party/SSE baselines) while enforcing **`>= 80–85%` content completeness** so fast reads never return unhydrated shells |
 
 ### Headless Drivers vs. Browser Bridge
 
@@ -49,16 +49,16 @@ Unlike headless browser drivers (Playwright, Selenium, Puppeteer) or cloud brows
 ## Website Optimizations
 
 <p align="center">
-  <img src="docs/assets/site-memory-flow.svg" alt="Self-evolving engine showing 24 timestamped routines/*.json playbooks, SiteLearner, and network-excluded speedups" width="100%" />
+  <img src="docs/assets/site-memory-flow.svg" alt="Self-evolving engine showing 30 timestamped routines/*.json playbooks, SiteLearner, and network-excluded speedups" width="100%" />
 </p>
 
-Generic browser drivers waste **8–30 seconds per page** waiting on things that have **nothing to do with network bandwidth**: open SSE/WebSocket streams blocking Chromium MV3 `document_idle` (`perplexity.ai`), hung 3rd-party Google One-Tap / ad iframes (`medium.com`, `amazon.com`), stalled analytics beacons (`google.com`, `pypi.org`), chained `3xx`/client redirects (`linkedin.com`, `mail.google.com`), opaque `<canvas>` surfaces (`Google Docs`, `Google Sheets`), and 200-link navigation headers truncating `<main>` (`github.com`).
+Generic browser drivers waste **8–35 seconds per page** waiting on things that have **nothing to do with network bandwidth**: open SSE/WebSocket/telemetry streams blocking `window.onload` or Chromium MV3 `document_idle` (`perplexity.ai`, `sharepoint.com`, `gitea.com`, `dev.azure.com`), hung 3rd-party Google One-Tap / ad iframes (`medium.com`, `musescore.com`, `amazon.com`), stalled analytics beacons (`weverse.io`, `google.com`, `pypi.org`), chained `3xx`/client redirects (`linkedin.com`, `mail.google.com`), opaque `<canvas>` surfaces (`Google Docs`, `Google Sheets`), and 200-link navigation headers truncating `<main>` (`github.com`).
 
 Browser Bridge eliminates those bottlenecks across **three distinct, independently verifiable layers**:
 
 1. **Layer 1 — Zero-Config Engine Mitigations** (`injectImmediately: true`, multi-hop `watchNavigation` redirect tracking, `1,500 ms` child-frame timeout cap, native Kix `<canvas>` & `#t-name-box` readers, and smart `<main>` compaction) — delivers the baseline zero-config speedup across websites with zero site-specific rules.
 2. **Layer 2 — Event-Driven DOM Readiness & Quality-Constrained `SiteLearner` v2** — replaces blind post-navigation `sleep()` timers with an in-page `MutationObserver` quiet-window and landmark predicate (`waitForDomQuiet`, treating `hydrationSettleMs` strictly as an upper cap), enforces totally ordered wait levels (`commit < domcontentloaded < load`), requires `k >= 3` consistent observations before switching policies, decays settle caps on clean navigation streaks, gates route-scoped arm selection on a **`>= 85%` reference content-completeness floor** (so "fast" reads never return unhydrated empty shells), and isolates benchmark probes via `_noLearn: true`.
-3. **Layer 3 — Timestamped `routines/*.json` Playbooks (24 Sites)** — git-tracked `schemaVersion: 2` 1-call structured fast paths in [`routines/*.json`](routines/) with semantic locator auto-repair, graceful top-frame snapshot fallback, field-level provenance merging (`seed` / `learned` / `user`), and `[STALE]` redesign drift detection.
+3. **Layer 3 — Timestamped `routines/*.json` Playbooks (30 Sites)** — git-tracked `schemaVersion: 2` 1-call structured fast paths in [`routines/*.json`](routines/) with semantic locator auto-repair, graceful top-frame snapshot fallback, field-level provenance merging (`seed` / `learned` / `user`), and `[STALE]` redesign drift detection.
 
 ### Network-Excluded Benchmark Methodology (`Excl. Network` & `0-Net`)
 
@@ -81,8 +81,9 @@ To prevent ISP or Wi-Fi variance from distorting benchmarks, Browser Bridge expo
 | **LinkedIn & Gmail**<br>[`linkedin.com.json`](routines/linkedin.com.json) · [`mail.google.com.json`](routines/mail.google.com.json) | Chained `3xx`/client redirect `ERR_ABORTED` + Gmail `/bind` infinite poll | `>8,500 ms` false stall | **`~450–950 ms`** (multi-hop `watchNavigation`) | **`6–29 ms`** snap + safe `draft_compose` | **~10×–18× post-net** |
 | **Yahoo Finance & Amazon**<br>[`finance.yahoo.com.json`](routines/finance.yahoo.com.json) · [`amazon.com.json`](routines/amazon.com.json) | 20+ ad/tracker iframes + `Continue shopping` soft-gate wall | `~7,500–14,500 ms` | **`~350–950 ms`** (`top`-frame + soft-gate clear) | **`51 ms`** `read_quote_summary` | **11.5×–140×** |
 | **GitHub, Hugging Face, npm & Notion**<br>[`github.com.json`](routines/github.com.json) · [`huggingface.co.json`](routines/huggingface.co.json) · [`npmjs.com.json`](routines/npmjs.com.json) · [`notion.so.json`](routines/notion.so.json) | 200+ header/file-tree links truncating `<main>` + child-frame stalls | `1,900–2,800 ms` + truncated `<main>` | **`~120–350 ms`** (smart `<main>` compaction) | **`13 ms`** npm · **`18 ms`** HF · **`50 ms`** GitHub/Notion | **13–50 ms `0-Net` full read** |
-| **ChatGPT & Claude**<br>[`chatgpt.com.json`](routines/chatgpt.com.json) · [`claude.ai.json`](routines/claude.ai.json) | Clipped `contentinfo`/ProseMirror composer + fixed `5–15 s` sleep loops | Clipped input + `5,000–15,000 ms` blind sleeps | **`~200–350 ms`** ready | **`35–37 ms`** read · **`117 ms`** `draft_prompt` · Stop-btn wait | **Deterministic (0 blind sleep)** |
-| **Reddit, X, draw.io, Wikipedia, HN, SO & YouTube**<br>7 timestamped playbooks in [`routines/`](routines/) | `shreddit-*` virtualization, `#fragment` `30 s` SW timeout, `border=0` layout tables, `#cite_note` bloat, OneTrust banners, Polymer stall | `8,000–30,000 ms` stalls or truncated output | **`~250–650 ms`** post-net | **`5 ms`** X · **`32 ms`** HN (30/30) · **`52 ms`** Wiki (35k chars) · **`99 ms`** Reddit JSON · **`660 ms`** draw.io XML | **Zero timeouts / 0 truncation** |
+| **ChatGPT & Claude**<br>[`chatgpt.com.json`](routines/chatgpt.com.json) · [`claude.ai.json`](routines/claude.ai.json) | Clipped `contentinfo`/ProseMirror composer + hidden `<textarea>` `10 s` timeout | Clipped input + `5,000–15,000 ms` blind sleeps | **`~200–350 ms`** ready | **`35–37 ms`** read · **`117 ms`** `draft_prompt` · Stop-btn wait | **Deterministic (0 blind sleep)** |
+| **SharePoint, Azure DevOps, Gitea/Codeberg, LeetCode, MuseScore & Weverse**<br>6 log-driven playbooks (`v0.13.2`) in [`routines/`](routines/) | `35.9 s` Office Online telemetry, `21.4 s` Actions SSE, `22.5 s` regional beacons, `13.3 s` ad iframes, dual-Monaco cover | `13,338–35,943 ms` stalls / strict-locator misses | **`~450–1,600 ms`** (`domcontentloaded` + `WacFrame` / `top`) | **`~25–120 ms`** clean extraction (`read_problem`, `read_action_run`, `read_score_metadata`) | **17×–110× stall elimination** |
+| **Reddit, X, draw.io, Wikipedia, HN, SO & YouTube**<br>7 timestamped playbooks in [`routines/`](routines/) | `shreddit-*` virtualization, `#fragment` `30 s` SW timeout, `border=0` layout tables, `#cite_note` bloat, OneTrust banners, Polymer stall | `8,000–30,000 ms` stalls or truncated output | **`~250–650 ms`** post-net | **`5 ms`** X · **`32 ms`** HN (30/30 + `~80 ms` Algolia API) · **`52 ms`** Wiki · **`99 ms`** Reddit JSON · **`660 ms`** draw.io XML | **Zero timeouts / 0 truncation** |
 
 > **Methodology & Statistical Rigor Note**: Live production websites exhibit substantial cross-session and geographic variance — for example, third-party authentication/ad iframes (such as Medium's Google One-Tap widget or Yahoo Finance ad slots) can resolve in `<1 s` on warm sessions yet stall `load + allFrames` for `12–23 s+` on cold or throttled sessions. Single-pass numbers above illustrate peak stall elimination on affected sessions; rigorous evaluation uses **multi-trial interleaved frozen-profile (`_noLearn: true`) benchmarking** reporting **`p50 / p95` post-network latency** alongside a mandatory **`>= 80%` content-completeness guardrail** so unhydrated skeletons are never counted as speedups:
 >
@@ -95,7 +96,7 @@ To prevent ISP or Wi-Fi variance from distorting benchmarks, Browser Bridge expo
 - **3rd-Digit (`PATCH`, `0.10.Z`) Empirical Release Gate ([`docs/VERSIONING.md`](docs/VERSIONING.md))** — Optimizing websites, adding new `routines/*.json` playbooks, or refreshing selectors after a site redesign always increments the **3rd SemVer digit (`PATCH`, e.g. `0.10.0` → `0.10.1`)**, stamps fresh ISO-8601 UTC `verifiedAt`/`updatedAt` timestamps, and validates `scripts/check-routine-gate.py` (`schemaVersion: 2` hygiene + `N >= 20` interleaved `_noLearn: true` trials confirming `p50`/`p95` non-regression and `>= 80%` content completeness vs. `load`; `MINOR` `0.Y.0` is reserved for new engine/MCP/SDK features; `MAJOR` `X.0.0` for wire-protocol changes).
 - **Field-Level Provenance Merge (`seed` / `learned` / `user`)** — Upgrading Browser Bridge refreshes outdated `seed` routines and regressed/expired `learned` latency fields (`seed.verifiedAt >= disk.updatedAt`) in `%LOCALAPPDATA%\BrowserBridge\routines\` (`~/.browser-bridge/routines/`) while strictly preserving `user`-authored overrides, custom routines, and domain notes — see **[Upgrade Notes (`docs/UPGRADE.md`)](docs/UPGRADE.md)**.
 - **Semantic Relocation & Automatic Redesign Drift Guard (`[STALE]`)** — If a live website UI change breaks a routine selector, Browser Bridge attempts semantic ARIA/landmark relocation and falls back gracefully to a safe top-frame snapshot; `>= 2` consecutive misses flag the routine `[STALE]` with `staleReason` so agents inspect a fresh `browser_snapshot` and hot-update via `browser_routine_save`.
-- **Rich Routine Engine v2** — Supports path-scoped multi-app hosts (`docs.google.com/document` vs `docs.google.com/spreadsheets`), friendly aliases (`google-docs`, `google-sheets`, `google-excel`, `gmail`, `chatgpt`, `claude`, `perplexity`, `notion`, `hf`, `npm`, `pypi`, `arxiv`, `linkedin`, `medium`, `drawio`, `hn`), in-tab `op: "fetch"` (`stripHtml`), `{{param:urlencode}}`, and live URL variables (`{{url.docId}}`, `{{url.gid}}`, `{{url.repo}}`, `{{url.arxivId}}`, `{{url.cleanPath}}`, `{{url.origin}}`).
+- **Rich Routine Engine v2** — Supports path-scoped multi-app hosts (`docs.google.com/document` vs `docs.google.com/spreadsheets`), friendly aliases (`google-docs`, `google-sheets`, `google-excel`, `gmail`, `chatgpt`, `claude`, `perplexity`, `notion`, `hf`, `npm`, `pypi`, `arxiv`, `linkedin`, `medium`, `drawio`, `hn`, `leetcode`, `musescore`, `sharepoint`, `azdo`, `gitea`, `codeberg`, `weverse`), in-tab `op: "fetch"` (`stripHtml`), `{{param:urlencode}}`, and live URL variables (`{{url.docId}}`, `{{url.gid}}`, `{{url.repo}}`, `{{url.arxivId}}`, `{{url.cleanPath}}`, `{{url.origin}}`).
 
 ---
 
@@ -228,7 +229,7 @@ Additional popup & runtime capabilities:
 
 ## Self-Evolving `SiteLearner` v2 & Native W3C WebMCP
 
-- **Quality-Constrained `SiteLearner` v2 for Long-Tail Sites** — Even on internal dashboards or websites outside the 24 built-in [`routines/*.json`](routines/) playbooks, Browser Bridge tunes per-route readiness using a quality-constrained bandit over ordered wait modes (`commit < domcontentloaded < load`) and event-driven DOM quietness (`waitForDomQuiet`, capping settle waits via `MutationObserver` rather than blind `sleep()` timers): it requires `k >= 3` observations before policy shifts, enforces a `>= 85%` content-completeness floor with automatic safe-arm fallback, decays `hydrationSettleMs` caps on clean navigation streaks, honors `_noLearn` probe isolation, records `Error -> Recovery Action -> Retry Success` triads for overlay blockers, and remembers `403` WAF endpoints for `smart_fetch`.
+- **Quality-Constrained `SiteLearner` v2 for Long-Tail Sites** — Even on internal dashboards or websites outside the 30 built-in [`routines/*.json`](routines/) playbooks, Browser Bridge tunes per-route readiness using a quality-constrained bandit over ordered wait modes (`commit < domcontentloaded < load`) and event-driven DOM quietness (`waitForDomQuiet`, capping settle waits via `MutationObserver` rather than blind `sleep()` timers): it requires `k >= 3` observations before policy shifts, enforces a `>= 85%` content-completeness floor with automatic safe-arm fallback, decays `hydrationSettleMs` caps on clean navigation streaks, honors `_noLearn` probe isolation, records `Error -> Recovery Action -> Retry Success` triads for overlay blockers, and remembers `403` WAF endpoints for `smart_fetch`.
 - **Native W3C WebMCP (`document.modelContext`)** — Automatically discovers imperative tools registered via `document.modelContext.registerTool(...)` / `navigator.modelContext.registerTool(...)` and declarative `<form toolname="...">` actions across Edge, Chrome, and Firefox (`browser_webmcp_list` / `browser_webmcp_call`).
 
 ---
@@ -283,12 +284,12 @@ Read the complete **[Python SDK & Direct IPC Reference](python/README.md)** and 
 | **[docs/INSTALL.md](docs/INSTALL.md)** | AI Agent 1-Prompt installation playbook (zero-build SHA-256 prebuilt release setup) |
 | **[docs/INSTALLATION.md](docs/INSTALLATION.md)** | Verified prebuilt/source packages, transactional install/rollback/pinning, Firefox dev launcher & opt-in Windows idle-safe updates |
 | **[docs/DEBUGGING.md](docs/DEBUGGING.md)** | Structured CSS/layout inspection, semantic DOM baselines, conflict-safe temporary patches, HAR 1.2 & performance diagnostics |
-| **[docs/UPGRADE.md](docs/UPGRADE.md)** | `v0.10.x` / `v0.11.x` / `v0.12.0` → `v0.13.1` Upgrade Notes (structured diagnostics, transactional updates, multi-browser routing & HLS/fMP4 media) |
-| **[docs/VERSIONING.md](docs/VERSIONING.md)** | SemVer & Site-Optimization Update Spec (**website JSON updates bump 3rd `PATCH` digit `0.10.Z`**) |
+| **[docs/UPGRADE.md](docs/UPGRADE.md)** | `v0.10.x` / `v0.11.x` / `v0.12.0` / `v0.13.x` → `v0.13.2` Upgrade Notes (30 log-optimized site playbooks, structured diagnostics, transactional updates & multi-browser routing) |
+| **[docs/VERSIONING.md](docs/VERSIONING.md)** | SemVer & Site-Optimization Update Spec (**website JSON updates bump 3rd `PATCH` digit `0.13.Z`**) |
 | **[CHANGELOG.md](CHANGELOG.md)** | Full release history and measured network-excluded per-site speedup benchmarks |
 | **[llms.txt](llms.txt)** | Machine-readable repository index for LLM coding agents |
 | **[docs/USAGE.md](docs/USAGE.md)** | Complete installation, onboarding, popup controls, CLI subcommands, and daily workflows |
-| **[docs/FEATURES.md](docs/FEATURES.md)** | Deep dive into all 31+1 MCP tools, 24 `routines/*.json` playbooks, `SiteLearner`, WebMCP, and Canvas/SVG snapshots |
+| **[docs/FEATURES.md](docs/FEATURES.md)** | Deep dive into all MCP tools, 30 `routines/*.json` playbooks, `SiteLearner`, WebMCP, and Canvas/SVG snapshots |
 | **[docs/MCP_CLIENTS.md](docs/MCP_CLIENTS.md)** | Copy-paste setup for GitHub Copilot, VS Code, Claude Desktop, Claude Code, Cursor, Windsurf, and Cline |
 | **[docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md)** | Zero-port IPC isolation, 3-layer ACLs, `allowedOrigins`, credential redaction, and human handoff invariants |
 | **[docs/IPC_PROTOCOL.md](docs/IPC_PROTOCOL.md)** | Direct Named Pipe / Unix Socket & `BrowserBridge rpc` JSON-line protocol for non-Python languages |
@@ -297,7 +298,7 @@ Read the complete **[Python SDK & Direct IPC Reference](python/README.md)** and 
 
 ```text
 browser-bridge/
-├── routines/           # 24 git-tracked, timestamped schema v2 site optimization JSON playbooks (PATCH 0.10.Z)
+├── routines/           # 30 git-tracked, timestamped schema v2 site optimization JSON playbooks (PATCH 0.13.Z)
 ├── extension/          # Cross-browser TypeScript + React 19 + Astryx extension (Chromium MV3 & Firefox MV2)
 ├── rust/
 │   └── crates/

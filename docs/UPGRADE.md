@@ -1,6 +1,6 @@
-# Upgrade Notes — Migrating from `v0.7.0` / `v0.10.x` / `v0.11.x` / `v0.12.0` to `v0.13.1`
+# Upgrade Notes — Migrating from `v0.7.0` / `v0.10.x` / `v0.11.x` / `v0.12.0` / `v0.13.x` to `v0.13.2`
 
-**Browser Bridge `v0.13.1`** is a backward-compatible feature and installer-hardening release (`Protocol v1`) delivering **Structured Live-Tab Diagnostics & Reversible Temporary Patches ([`docs/DEBUGGING.md`](DEBUGGING.md))**, **Verified Deterministic Packaging, Transactional Installs & Safe Rollback/Updates ([`docs/INSTALLATION.md`](INSTALLATION.md))**, **Zero-Collision Sub-Millisecond Multi-Browser & Multi-Profile Auto-Routing**, **Zero-Dependency Streaming Media Discovery & HLS/fMP4 Downloader (`browser_media` / `browser_download`)**, **Quality-Constrained `SiteLearner` v2 (`waitForDomQuiet`)**, and **24 timestamped `schemaVersion: 2` site optimization JSON playbooks (`routines/*.json`)**.
+**Browser Bridge `v0.13.2`** is a backward-compatible `PATCH` (`0.13.Z`) site-optimization release (`Protocol v1`) expanding built-in playbooks to **30 log-optimized timestamped `schemaVersion: 2` site JSONs (`routines/*.json`)** (+6 new sites: `sharepoint.com`, `weverse.io`, `gitea.com`/`codeberg.org`, `musescore.com`, `leetcode.com`, `dev.azure.com` + 10 tuned playbooks), alongside **Structured Live-Tab Diagnostics & Reversible Temporary Patches ([`docs/DEBUGGING.md`](DEBUGGING.md))**, **Verified Deterministic Packaging & Transactional Updates ([`docs/INSTALLATION.md`](INSTALLATION.md))**, **Zero-Collision Sub-Millisecond Multi-Browser Auto-Routing**, **Native HLS/fMP4 Media Downloader (`browser_media` / `browser_download`)**, and **Quality-Constrained `SiteLearner` v2 (`waitForDomQuiet`)**.
 
 ---
 
@@ -11,7 +11,7 @@
 Paste this prompt into **GitHub Copilot**, **Claude Code**, **Cursor**, **Windsurf**, or **Cline**:
 
 ```text
-Upgrade Browser Bridge to the latest release (v0.13.1) by following https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/INSTALL.md — verify SHA-256 checksums, update BrowserBridge + unpacked extensions + 24 timestamped routines, and confirm `BrowserBridge status` and `BrowserBridge routines` report v0.13.1.
+Upgrade Browser Bridge to the latest release (v0.13.2) by following https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/INSTALL.md — verify SHA-256 checksums, update BrowserBridge + unpacked extensions + 30 timestamped routines, and confirm `BrowserBridge status` and `BrowserBridge routines` report v0.13.2.
 ```
 
 Or run the one-line terminal bootstrapper directly:
@@ -72,7 +72,7 @@ Per **[`docs/VERSIONING.md`](VERSIONING.md)**, Browser Bridge separates engine/p
 - **2nd SemVer digit (`MINOR`, `0.Y.0`)**: Incremented for new core engine capabilities, new MCP tools/permissions, or new SDK APIs.
 - **1st SemVer digit (`MAJOR`, `X.0.0`)**: Incremented only on breaking wire-protocol or core contract changes.
 
-In **`v0.10.1`**, Browser Bridge ships **24 git-tracked, timestamped JSON site-optimization playbooks** (`routines/*.json`, `schemaVersion: 2`):
+In **`v0.13.2`**, Browser Bridge ships **30 git-tracked, timestamped JSON site-optimization playbooks** (`routines/*.json`, `schemaVersion: 2`):
 
 1. **ISO-8601 UTC Timestamps (`verifiedAt` & `updatedAt`)**:
    - Every file in `routines/*.json` and every individual `RoutineDefinition` carries `verifiedAt` and `updatedAt` plus `speedupSummary`.

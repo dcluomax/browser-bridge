@@ -1,20 +1,23 @@
 {
   "schemaVersion": 2,
   "domain": "diagrams.net",
-  "verifiedAt": "2026-11-18T19:50:00Z",
-  "updatedAt": "2026-11-18T19:50:00Z",
-  "updatedAtEpochS": 1795031400,
-  "speedupSummary": "PWA #fragment open 30,000 ms timeout -> 4,960 ms; full <mxGraphModel> XML read/write in ~660 ms / ~870 ms; shape insert 3,740 ms -> 1,640 ms",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "PWA #fragment open 30,000 ms timeout -> ~800 ms; <div.geBackground> modal recovery + full <mxGraphModel> XML read/write in ~660 ms / ~870 ms",
   "accessProfile": {
     "serviceWorkerNavigation": true,
+    "hydrationSettleMs": 200,
     "readinessQuietMs": 75,
-    "readinessSelector": ".geDiagramContainer, .geMenubarContainer",
-    "submitSettleMs": 80
+    "readinessSelector": ".geDiagramContainer, .geMenubarContainer, .geToolbarContainer",
+    "preferredSnapshotFrames": "top",
+    "submitSettleMs": 80,
+    "knownBlockers": ["<div.geBackground>"]
   },
   "notes": [
     "SVG diagram nodes and connector labels appear directly in browser_snapshot as role=\"shape\" with clickable, double-clickable, and draggable [ref=e...] handles.",
     "For lossless diagram reading or generating/editing multi-node diagrams, run routine \"read_diagram_xml\" or \"write_diagram_xml\" (~660 ms in 1 call via Extras -> Edit Diagram) instead of dozens of manual canvas clicks.",
-    "Inserting or double-clicking a shape focuses the inline \"Edit Text\" box; press Escape before clicking top menubar items (File, Edit, Extras)."
+    "Inserting or double-clicking a shape focuses the inline \"Edit Text\" box or opens a <div.geBackground> modal; press Escape before clicking top menubar items, and include nth=0 when matching button \"Edit\" (which appears in both menubar and sidebar)."
   ],
   "pitfalls": [],
   "routines": {
@@ -22,22 +25,32 @@
       "name": "read_diagram_xml",
       "description": "Opens Extras -> Edit Diagram, reads the complete <mxGraphModel> XML into outputs.xml, and closes the dialog cleanly via Cancel.",
       "readOnly": true,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {},
       "steps": [
         { "op": "press", "params": { "key": "Escape" }, "optional": true },
         {
           "op": "click",
           "params": {
-            "locator": { "steps": [{ "kind": "role", "value": "button", "name": "Extras", "exact": true }] }
+            "locator": {
+              "steps": [
+                { "kind": "role", "value": "button", "name": "Extras", "exact": true },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
           },
           "optional": false
         },
         {
           "op": "click",
           "params": {
-            "locator": { "steps": [{ "kind": "role", "value": "menuitem", "name": "Edit Diagram..." }] }
+            "locator": {
+              "steps": [
+                { "kind": "role", "value": "menuitem", "name": "Edit Diagram" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
           },
           "optional": false
         },
@@ -74,8 +87,8 @@
       "name": "write_diagram_xml",
       "description": "Replaces the active draw.io page diagram with the supplied <mxGraphModel> XML in one fast step via Extras -> Edit Diagram -> Apply.",
       "readOnly": false,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {
         "xml": {
           "type": "string",
@@ -88,14 +101,24 @@
         {
           "op": "click",
           "params": {
-            "locator": { "steps": [{ "kind": "role", "value": "button", "name": "Extras", "exact": true }] }
+            "locator": {
+              "steps": [
+                { "kind": "role", "value": "button", "name": "Extras", "exact": true },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
           },
           "optional": false
         },
         {
           "op": "click",
           "params": {
-            "locator": { "steps": [{ "kind": "role", "value": "menuitem", "name": "Edit Diagram..." }] }
+            "locator": {
+              "steps": [
+                { "kind": "role", "value": "menuitem", "name": "Edit Diagram" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
           },
           "optional": false
         },

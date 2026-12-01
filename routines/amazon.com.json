@@ -1,36 +1,45 @@
 {
   "schemaVersion": 2,
   "domain": "amazon.com",
-  "verifiedAt": "2026-11-18T19:50:00Z",
-  "updatedAt": "2026-11-18T19:50:00Z",
-  "updatedAtEpochS": 1795031400,
-  "speedupSummary": "Soft-gate bypass + product search: 16,043 ms -> 2,491 ms (6.4x faster via domcontentloaded + top-frame ad-iframe skip)",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Direct /s?k= domcontentloaded search eliminates 15,477 ms form-submit onload stalls (~1,150 ms); broadened #ppd/#dp-container product extraction",
   "accessProfile": {
     "preferredWaitUntil": "domcontentloaded",
+    "hydrationSettleMs": 150,
     "readinessQuietMs": 60,
-    "readinessSelector": "#search, #ppd, #twotabsearchtextbox, main",
+    "readinessSelector": "#search, #ppd, #dp-container, #centerCol, #twotabsearchtextbox, main",
     "preferredSnapshotFrames": "top"
   },
   "notes": [
     "Amazon loads dozens of background ad iframes; Browser Bridge uses waitUntil=domcontentloaded and snapshotFrames=top.",
-    "Routine \"search_products\" automatically clears Amazon's soft 'Continue shopping' gate if shown and searches #twotabsearchtextbox."
+    "Routine \"search_products\" navigates directly to /s?k=... with domcontentloaded (avoiding 15s form-submit onload stalls and homepage soft-gate modals)."
   ],
   "pitfalls": [],
   "routines": {
     "search_products": {
       "name": "search_products",
-      "description": "Clears optional 'Continue shopping' prompt, submits a search in #twotabsearchtextbox, and snapshots product results.",
+      "description": "Navigates directly to Amazon search results (/s?k=...) with domcontentloaded, clears optional 'Continue shopping' gate, and snapshots product results.",
       "readOnly": false,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {
         "query": { "type": "string", "description": "Product search keywords.", "required": true }
       },
       "steps": [
         {
+          "op": "navigate",
+          "params": {
+            "url": "https://www.amazon.com/s?k={{query:urlencode}}",
+            "waitUntil": "domcontentloaded"
+          },
+          "optional": false
+        },
+        {
           "op": "click",
           "params": {
-            "timeoutMs": 600,
+            "timeoutMs": 500,
             "locator": {
               "steps": [
                 { "kind": "text", "value": "Continue shopping" },
@@ -39,21 +48,6 @@
             }
           },
           "optional": true
-        },
-        {
-          "op": "type",
-          "params": {
-            "text": "{{query}}",
-            "clear": true,
-            "submit": true,
-            "locator": {
-              "steps": [
-                { "kind": "css", "value": "#twotabsearchtextbox, input[name='field-keywords']" },
-                { "kind": "nth", "index": 0 }
-              ]
-            }
-          },
-          "optional": false
         },
         {
           "op": "snapshot",
@@ -65,10 +59,10 @@
     },
     "read_product_details": {
       "name": "read_product_details",
-      "description": "Reads product title, pricing, feature bullets, and specifications from #ppd / #centerCol.",
+      "description": "Reads product title, pricing, feature bullets, and specifications from #ppd / #dp-container / #centerCol.",
       "readOnly": true,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {},
       "steps": [
         {
@@ -78,7 +72,7 @@
             "maxChars": 45000,
             "locator": {
               "steps": [
-                { "kind": "css", "value": "#ppd, #centerCol, main" },
+                { "kind": "css", "value": "#ppd, #centerCol, #dp-container, #dp, [role='main'], main, body" },
                 { "kind": "nth", "index": 0 }
               ]
             }

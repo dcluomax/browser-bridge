@@ -1,22 +1,22 @@
 # Browser Bridge
 
-> **v0.13.1 · 100% Local · Zero-Port Secure · Native-Rust FAST (<0.2–1.1 ms Pipe IPC & Zero-Collision Multi-Browser Routing) · Self-Evolving (Structured CSS/DOM Diagnostics & Reversible `browser_patch`, Verified Transactional Installer, Quality-Constrained `SiteLearner` v2, `waitForDomQuiet`, `browser_media` & HLS/fMP4 `browser_download`, `browser_batch`, 24 Timestamped `routines/*.json` Playbooks & WebMCP)** — MCP server, Native Messaging host, cross-browser extension (Edge, Chrome, Brave, Firefox), and zero-dependency Python SDK for your own signed-in browser tabs.
+> **v0.13.2 · 100% Local · Zero-Port Secure · Native-Rust FAST (<0.2–1.1 ms Pipe IPC & Zero-Collision Multi-Browser Routing) · Self-Evolving (30 Log-Optimized Timestamped `routines/*.json` Playbooks, Structured CSS/DOM Diagnostics & Reversible `browser_patch`, Verified Transactional Installer, Quality-Constrained `SiteLearner` v2, `waitForDomQuiet`, `browser_media` & HLS/fMP4 `browser_download`, `browser_batch` & WebMCP)** — MCP server, Native Messaging host, cross-browser extension (Edge, Chrome, Brave, Firefox), and zero-dependency Python SDK for your own signed-in browser tabs.
 
 ## One-Prompt AI Agent Installation & Upgrade
 
 - [Agent Installation Playbook (docs/INSTALL.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/INSTALL.md): Step-by-step zero-build SHA-256-verified installer instructions for GitHub Copilot, Claude Code, Cursor, Windsurf, Cline, and Codex.
 - [Verified Packages, Transactional Install & Safe Updates (docs/INSTALLATION.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/INSTALLATION.md): Deterministic ZIP/XPI verification, compare-and-swap rollback/pinning, dedicated Firefox dev launcher, and opt-in Windows idle-safe updates.
 - [Structured Debugging & Reversible Patches (docs/DEBUGGING.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/DEBUGGING.md): Computed styles, cascade context, box models, hit testing, semantic DOM baselines, temporary patches, sanitized HAR 1.2, and performance samples.
-- [Upgrade Notes v0.10.x / v0.11.x / v0.12.0 -> v0.13.1 (docs/UPGRADE.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/UPGRADE.md): Structured live-tab diagnostics, transactional packaging, zero-collision sub-millisecond multi-browser routing, native HLS/fMP4 media download, `SiteLearner` v2, and 24 timestamped `routines/*.json` playbooks.
-- [Versioning & Site-Optimization Policy (docs/VERSIONING.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/VERSIONING.md): Website optimization JSON updates always increment the 3rd SemVer digit (`PATCH`, `0.10.Z`) with refreshed ISO-8601 UTC `verifiedAt` and `updatedAt` timestamps.
-- [Changelog & Benchmarks (CHANGELOG.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/CHANGELOG.md): Full release history and network-excluded speedup metrics across all 24 built-in websites.
+- [Upgrade Notes v0.10.x / v0.11.x / v0.12.0 / v0.13.x -> v0.13.2 (docs/UPGRADE.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/UPGRADE.md): 30 log-optimized timestamped `routines/*.json` playbooks, structured live-tab diagnostics, transactional packaging, zero-collision sub-millisecond multi-browser routing, native HLS/fMP4 media download, and `SiteLearner` v2.
+- [Versioning & Site-Optimization Policy (docs/VERSIONING.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/VERSIONING.md): Website optimization JSON updates always increment the 3rd SemVer digit (`PATCH`, `0.13.Z`) with refreshed ISO-8601 UTC `verifiedAt` and `updatedAt` timestamps.
+- [Changelog & Benchmarks (CHANGELOG.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/CHANGELOG.md): Full release history and network-excluded speedup metrics across all 30 built-in websites.
 
 ## Documentation
 
 - [Overview, Website Optimizations & Quickstart (README.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/README.md)
-- [中文使用总览与 24 站点剔除网络耗时对比 (README.zh-CN.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/README.zh-CN.md)
+- [中文使用总览与 30 站点剔除网络耗时对比 (README.zh-CN.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/README.zh-CN.md)
 - [Usage & CLI Guide (docs/USAGE.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/USAGE.md)
-- [Features, 31+1 MCP Tools, 24 Site JSONs & WebMCP (docs/FEATURES.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/FEATURES.md)
+- [Features, MCP Tools, 30 Site JSONs & WebMCP (docs/FEATURES.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/FEATURES.md)
 - [MCP Client Configurations (docs/MCP_CLIENTS.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/MCP_CLIENTS.md)
 - [Security & Privacy Model (docs/SECURITY_MODEL.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/SECURITY_MODEL.md)
 - [Direct Named Pipe / Unix Socket IPC Wire Protocol (docs/IPC_PROTOCOL.md)](https://raw.githubusercontent.com/dcluomax/browser-bridge/main/docs/IPC_PROTOCOL.md)

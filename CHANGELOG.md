@@ -11,6 +11,25 @@ See **[`docs/VERSIONING.md`](docs/VERSIONING.md)** for the formal SemVer & Site-
 
 For step-by-step migration instructions, see **[`docs/UPGRADE.md`](docs/UPGRADE.md)** and **[`docs/INSTALLATION.md`](docs/INSTALLATION.md)**.
 
+## [0.13.2] - 2026-11-30
+
+### Added & Optimized (`routines/*.json` Log-Driven Site Batch — 30 Built-in Playbooks)
+
+- **6 New Log-Driven Built-in Website JSON Playbooks (`24 -> 30` sites)**:
+  - `leetcode.com.json`: `domcontentloaded` + `top` frame + `directHttpBlocked` (`403`) + `<div.view-line>` / `<div.normal.absolute>` cover guidance + `nth=0` Monaco scoping (`read_problem`, `read_editor_code`, `run_tests`, `search_problems`), resolving dual-Monaco `strict_locator` and covered-inputarea click failures.
+  - `musescore.com.json`: `domcontentloaded` + `preferredSnapshotFrames="top"` + `directHttpBlocked` (`403`) (`read_score_metadata`, `search_scores`), eliminating `13,338 ms` cross-origin ad-iframe multi-frame snapshot stalls.
+  - `sharepoint.com.json`: `domcontentloaded` + `serviceWorkerNavigation=true` while preserving `preferredSnapshotFrames="all"` for `WacFrame` Office Online workbooks/documents (`read_page_or_workbook`, `read_canvas_text`), eliminating `35,943 ms` persistent-telemetry `window.onload` timeouts across `*.sharepoint.com`.
+  - `dev.azure.com.json`: `domcontentloaded` + `.bolt-page` `readinessSelector` + `top` frame (`read_main_view`, `filter_items`), skipping Azure DevOps SignalR long-polling `onload` tails across `dev.azure.com` and `*.visualstudio.com`.
+  - `gitea.com.json`: `domcontentloaded` + `.page-content, .repository, .job-step-logs` `readinessSelector` (`read_repo_or_pr`, `read_action_run`), avoiding `21,381 ms` Gitea/Forgejo Actions live SSE stream `window.onload` hangs across `gitea.com` and `codeberg.org`.
+  - `weverse.io.json`: `domcontentloaded` + `#__next` `readinessSelector` (`search_shop`, `read_product_or_feed`), cutting `22,496 ms` regional beacon `onload` stalls down to `1,316 ms` (`17.1x` faster).
+- **10 Existing Built-in Website JSON Playbooks Tuned from Runtime Telemetry & Pitfalls**:
+  - `news.ycombinator.com.json` (+ `hn.algolia.com` domain alias): Added `preferredWaitUntil="domcontentloaded"`, upgraded `search_hn` to direct Algolia URL navigation (eliminating `15,062 ms` cross-origin form-submit stalls), and added `search_hn_api` (`~80 ms` JSON search).
+  - `stackoverflow.com.json`: Added `directHttpBlocked=true` (`403`) and broadened `read_qa` selector (`#mainbar, #content, .question, [role='main'], main, body`) to eliminate 25 locator misses across Q&A and Stack Exchange layouts.
+  - `amazon.com.json`: Upgraded `search_products` to direct `/s?k=...` `domcontentloaded` navigation (eliminating `15,477 ms` form-submit `onload` stalls), capped `hydrationSettleMs=150`, and broadened `#ppd, #dp-container, #centerCol` product selectors.
+  - `chatgpt.com.json` & `claude.ai.json`: Prioritized visible ProseMirror `[contenteditable='true']` composers (`div#prompt-textarea[contenteditable='true']`, `[data-testid='chat-input']`) over hidden fallback `<textarea>` elements, eliminating `10,000 ms` editable-wait timeouts.
+  - `diagrams.net.json`: Added `hydrationSettleMs=200`, `preferredSnapshotFrames="top"`, `knownBlockers=["<div.geBackground>"]`, and `nth=0` / ellipsis-safe `"Edit Diagram"` menu locators.
+  - `mail.google.com.json`, `x.com.json`, `perplexity.ai.json`, `youtube.com.json`: Enabled learned `serviceWorkerNavigation=true` on Gmail/X/Perplexity, broadened fallback thread/timeline containers, added `read_watch_details` to YouTube, and hardened YouTube's `open_transcript` button/panel selectors.
+
 ## [0.13.1] - 2026-11-21
 
 ### Fixed

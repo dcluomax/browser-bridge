@@ -1,11 +1,11 @@
 # Browser Bridge Feature Deep Dive
 
-Every subsystem in Browser Bridge `v0.13.1` is engineered around four core design guarantees:
+Every subsystem in Browser Bridge `v0.13.2` is engineered around four core design guarantees:
 
 - **100% Local:** Runs inside your own live, signed-in Edge, Chrome, Brave, or Firefox profile with zero cloud relays and zero WebDriver browser downloads.
 - **Zero-Port Secure:** Opens **0 TCP/WebSocket ports**, authenticates over OS user-isolated Named Pipes / `0600` Unix sockets, and enforces **3-layer Read-Only / Read-Write tab ACLs**, `allowedOrigins` domain fences, and automatic password/JWT redaction.
 - **Native FAST:** Ships as a **~1.5 MB standalone Rust binary** (~8 MB RAM) delivering **`~1.1 ms` median Direct Pipe RTT**, Chromium MV3 `injectImmediately: true` DOM injection, multi-hop redirect tracking, focus-free background screenshots, and a 0-dependency Python SDK.
-- **Self-Evolving:** Combines **zero-config engine mitigations**, **quality-constrained `SiteLearner` v2** (event-driven `waitForDomQuiet` DOM readiness, ordered wait lattice, clean-streak decay, and `>= 85%` content-completeness guardrails), **24 git-tracked, timestamped `routines/*.json` site optimization playbooks** (`schemaVersion: 2`, `PATCH` `N >= 20` empirical release gate, field-level provenance, semantic relocation auto-repair & `[STALE]` drift guard), **`browser_demonstrate`**, and native W3C **WebMCP (`document.modelContext`)** tools.
+- **Self-Evolving:** Combines **zero-config engine mitigations**, **quality-constrained `SiteLearner` v2** (event-driven `waitForDomQuiet` DOM readiness, ordered wait lattice, clean-streak decay, and `>= 85%` content-completeness guardrails), **30 git-tracked, timestamped `routines/*.json` site optimization playbooks** (`schemaVersion: 2`, `PATCH` `N >= 20` empirical release gate, field-level provenance, semantic relocation auto-repair & `[STALE]` drift guard), **`browser_demonstrate`**, and native W3C **WebMCP (`document.modelContext`)** tools.
 
 This document details the 31+1 MCP tools, DOM/Canvas/SVG accessibility snapshots, structured locators, Timestamped Site Optimization JSONs (`routines/*.json`), Adaptive Error-Driven Site Learning (`SiteLearner`), and W3C WebMCP integration.
 
@@ -108,9 +108,9 @@ This document details the 31+1 MCP tools, DOM/Canvas/SVG accessibility snapshots
 
 ---
 
-## 4. Built-In Timestamped Site Optimization Playbooks (`routines/*.json` — 24 Sites)
+## 4. Built-In Timestamped Site Optimization Playbooks (`routines/*.json` — 30 Sites)
 
-All **24** built-in playbooks live in [`routines/`](../routines/) (`schemaVersion: 2`), follow the **3rd-digit (`PATCH`, `0.10.Z`) Empirical Release Gate ([`docs/VERSIONING.md`](VERSIONING.md))** (`scripts/check-routine-gate.py`: `N >= 20` interleaved `_noLearn: true` trials verifying `p50`/`p95` non-regression and `>= 80%` content completeness vs. `load`), merge cleanly via field-level provenance (`seed` / `learned` / `user`), and combine with zero-config engine mitigations and `waitForDomQuiet` to eliminate multi-second non-network stalls:
+All **30** built-in playbooks live in [`routines/`](../routines/) (`schemaVersion: 2`), follow the **3rd-digit (`PATCH`, `0.13.Z`) Empirical Release Gate ([`docs/VERSIONING.md`](VERSIONING.md))** (`scripts/check-routine-gate.py`: `N >= 20` interleaved `_noLearn: true` trials verifying `p50`/`p95` non-regression and `>= 80%` content completeness vs. `load`), merge cleanly via field-level provenance (`seed` / `learned` / `user`), and combine with zero-config engine mitigations and `waitForDomQuiet` to eliminate multi-second non-network stalls:
 
 | Playbook File | Canonical Domain / Alias | Built-in Routines | Network-Excluded / `0-Net` Speedup |
 | --- | --- | --- | --- |
@@ -134,10 +134,16 @@ All **24** built-in playbooks live in [`routines/`](../routines/) (`schemaVersio
 | `diagrams.net.json` | `diagrams.net` (`drawio`) | `read_diagram_xml`, `write_diagram_xml`, `insert_shape`, `add_page` | `#fragment` `30s` timeout → `4.96 s`; **`660 ms` `0-Net` XML read** / **`870 ms` write** |
 | `amazon.com.json` | `amazon.com` | `search_products`, `read_product_details` | Soft-gate bypass + 20-iframe ad skip: `16,043 ms` → **`2,491 ms` (6.4×)** |
 | `finance.yahoo.com.json` | `finance.yahoo.com` | `lookup_quote`, `read_quote_summary` | `8,050 ms+` → **`702 ms` (11.5×)** · **`51 ms` `0-Net` `read_quote_summary`** |
-| `youtube.com.json` | `youtube.com` | `search_videos`, `open_transcript` | **`2,042 ms`** video search (avoids 30s Polymer streaming `onload` stall) |
+| `youtube.com.json` | `youtube.com` | `search_videos`, `read_watch_details`, `open_transcript` | **`2,042 ms`** video search (avoids 30s Polymer streaming `onload` stall) + hardened transcript panel |
 | `wikipedia.org.json` | `wikipedia.org` | `search_article`, `read_article` | ~8 KB `#cite_note` compaction · **`52 ms` `0-Net` 35k-char `#mw-content-text` read** |
-| `news.ycombinator.com.json` | `news.ycombinator.com` (`hn`) | `read_front_page`, `search_hn` | Flattens `border=0` layout tables; **`32 ms` `0-Net` 30/30 stories untruncated** |
-| `stackoverflow.com.json` | `stackoverflow.com` | `dismiss_cookies`, `search_questions`, `read_qa` | Auto-dismisses OneTrust banner + 1,200-char code blocks + **`~60 ms` `0-Net` Q&A read** |
+| `news.ycombinator.com.json` | `news.ycombinator.com` (`hn`, `hn.algolia.com`) | `read_front_page`, `search_hn`, `search_hn_api` | Direct Algolia search (`15.1s` stall eliminated) + **`~80 ms` JSON API** + **`32 ms` `0-Net` 30/30 stories** |
+| `stackoverflow.com.json` | `stackoverflow.com` | `dismiss_cookies`, `search_questions`, `read_qa` | Broadened `#mainbar, #content, .question` Q&A read (`~60 ms` `0-Net`) + `directHttpBlocked` (`403`) |
+| `sharepoint.com.json` | `*.sharepoint.com` (`sharepoint`) | `read_page_or_workbook`, `read_canvas_text` | Eliminates `35,943 ms` Office Online telemetry `onload` stalls (`~1,600 ms`) while keeping `WacFrame` child iframes |
+| `weverse.io.json` | `weverse.io` (`weverse`, `shop.weverse.io`) | `search_shop`, `read_product_or_feed` | Eliminates `22,496 ms` regional beacon stalls → **`1,316 ms` (`17.1×` faster)** · **`~25 ms` `0-Net` product read** |
+| `gitea.com.json` | `gitea.com` (`gitea`, `forgejo`, `codeberg.org`) | `read_repo_or_pr`, `read_action_run` | Eliminates `21,381 ms` Actions SSE log-stream `onload` hangs (`~450 ms` via `.job-step-logs` readiness) |
+| `musescore.com.json` | `musescore.com` (`musescore`) | `read_score_metadata`, `search_scores` | Eliminates `13,338 ms` cross-origin ad-iframe snapshot stalls (`~120 ms` via `preferredSnapshotFrames="top"`) |
+| `leetcode.com.json` | `leetcode.com` (`leetcode`, `leetcode.cn`) | `read_problem`, `read_editor_code`, `run_tests`, `search_problems` | `nth=0` dual-Monaco scoping + `<div.view-line>`/`<div.normal.absolute>` cover guidance + `403` routing |
+| `dev.azure.com.json` | `dev.azure.com` (`azdo`, `*.visualstudio.com`) | `read_main_view`, `filter_items` | Skips SignalR long-polling `onload` tails (`4,136 ms` → **`~1,450 ms`**) via `.bolt-page` readiness |
 
 ---
 

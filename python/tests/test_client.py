@@ -325,10 +325,10 @@ class ClientTests(unittest.TestCase):
             "https://arxiv.org/pdf/2501.12345v2.pdf.json?raw_json=1&sort=new&paper=2501.12345v2",
         )
 
-        # Verify all 24 repository routines/*.json files follow schemaVersion 2 with ISO-8601 timestamps
+        # Verify all 30 repository routines/*.json files follow schemaVersion 2 with ISO-8601 timestamps
         routines_dir = Path(__file__).resolve().parents[2] / "routines"
         routine_files = sorted(routines_dir.glob("*.json"))
-        self.assertEqual(len(routine_files), 24)
+        self.assertEqual(len(routine_files), 30)
         for rf in routine_files:
             doc = json.loads(rf.read_text(encoding="utf-8"))
             self.assertEqual(doc.get("schemaVersion"), 2, rf.name)

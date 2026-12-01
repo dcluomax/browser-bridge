@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 2,
+  "domain": "musescore.com",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Eliminates 13,338 ms cross-origin ad-iframe snapshot stalls (~120 ms via preferredSnapshotFrames=top + domcontentloaded); fast score & license metadata read",
+  "accessProfile": {
+    "preferredWaitUntil": "domcontentloaded",
+    "hydrationSettleMs": 200,
+    "readinessQuietMs": 70,
+    "readinessSelector": "main, #jmuse-scroller-component, article, [role='main']",
+    "preferredSnapshotFrames": "top",
+    "directHttpBlocked": true,
+    "directHttpStatus": 403
+  },
+  "notes": [
+    "MuseScore embeds slow cross-origin ad/consent iframes and Cloudflare Turnstile gates; Browser Bridge skips empty child iframes (snapshotFrames=top) and flags challenge walls for browser_handoff.",
+    "Use \"read_score_metadata\" to inspect score title, composer, instrumentation, page count, and Creative Commons / copyright status before any export action."
+  ],
+  "pitfalls": [],
+  "routines": {
+    "read_score_metadata": {
+      "name": "read_score_metadata",
+      "description": "Extracts score title, composer/arranger, instrument details, and copyright/license notice from the active score page.",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "query",
+          "params": {
+            "operation": "innerText",
+            "maxChars": 30000,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": "main, aside, [role='main'], body" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "saveAs": "metadata",
+          "optional": false
+        }
+      ]
+    },
+    "search_scores": {
+      "name": "search_scores",
+      "description": "Searches MuseScore sheet music catalog with domcontentloaded and snapshots matching scores.",
+      "readOnly": false,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {
+        "query": { "type": "string", "description": "Piece title, composer, or instrument keywords.", "required": true }
+      },
+      "steps": [
+        {
+          "op": "navigate",
+          "params": {
+            "url": "https://musescore.com/sheetmusic?text={{query:urlencode}}",
+            "waitUntil": "domcontentloaded"
+          },
+          "optional": false
+        },
+        {
+          "op": "snapshot",
+          "params": { "maxChars": 18000 },
+          "saveAs": "scores",
+          "optional": false
+        }
+      ]
+    }
+  }
+}

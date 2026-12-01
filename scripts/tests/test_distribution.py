@@ -194,7 +194,7 @@ class FixtureCase(unittest.TestCase):
 
 class PackageTests(FixtureCase):
     def test_source_versions_are_aligned_in_real_owned_metadata(self):
-        self.assertEqual(d.source_version(REPO), "0.13.1")
+        self.assertEqual(d.source_version(REPO), "0.13.2")
 
     def test_patch_release_metadata_and_archives_align_without_reusing_old_version_bytes(self):
         self.install(self.package("0.13.0"))

@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 2,
+  "domain": "weverse.io",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Eliminates 22,500 ms+ third-party beacon onload stalls on Weverse / Weverse Shop (22,496 ms -> 1,316 ms, 17.1x faster via domcontentloaded + #__next readinessSelector)",
+  "accessProfile": {
+    "preferredWaitUntil": "domcontentloaded",
+    "hydrationSettleMs": 200,
+    "readinessQuietMs": 70,
+    "readinessSelector": "main, #__next, [role='main']",
+    "preferredSnapshotFrames": "top"
+  },
+  "notes": [
+    "Weverse and Weverse Shop (shop.weverse.io) load slow regional analytics/payment beacons that stall window.onload for 21-24 seconds; Browser Bridge uses domcontentloaded + snapshotFrames=top (~1.3s).",
+    "Use \"search_shop\" for instant merchandise search or \"read_product_or_feed\" (~25 ms) for clean product pricing, stock status, and artist feed extraction."
+  ],
+  "pitfalls": [],
+  "routines": {
+    "search_shop": {
+      "name": "search_shop",
+      "description": "Searches Weverse Shop merchandise directly with domcontentloaded and snapshots matching items.",
+      "readOnly": false,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {
+        "query": { "type": "string", "description": "Artist or merchandise search keywords.", "required": true }
+      },
+      "steps": [
+        {
+          "op": "navigate",
+          "params": {
+            "url": "https://shop.weverse.io/en/shop/USD/search?searchWord={{query:urlencode}}",
+            "waitUntil": "domcontentloaded"
+          },
+          "optional": false
+        },
+        {
+          "op": "snapshot",
+          "params": { "maxChars": 18000 },
+          "saveAs": "items",
+          "optional": false
+        }
+      ]
+    },
+    "read_product_or_feed": {
+      "name": "read_product_or_feed",
+      "description": "Extracts product title, price, stock status, or artist community posts from <main> / #__next.",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "query",
+          "params": {
+            "operation": "innerText",
+            "maxChars": 40000,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": "main, #__next, [role='main'], body" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "saveAs": "content",
+          "optional": false
+        }
+      ]
+    }
+  }
+}

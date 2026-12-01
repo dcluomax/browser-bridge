@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 2,
+  "domain": "dev.azure.com",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Skips Azure DevOps SignalR long-polling onload tails (4,136 ms -> ~1,450 ms via domcontentloaded + .bolt-page readinessSelector + top-frame)",
+  "accessProfile": {
+    "preferredWaitUntil": "domcontentloaded",
+    "hydrationSettleMs": 250,
+    "readinessQuietMs": 75,
+    "readinessSelector": ".bolt-page, .repos-files-hub, .work-item-form, [role='main'], main",
+    "preferredSnapshotFrames": "top",
+    "submitSettleMs": 120,
+    "dynamicDom": true,
+    "directHttpBlocked": true,
+    "directHttpStatus": 401
+  },
+  "notes": [
+    "Azure DevOps (dev.azure.com / *.visualstudio.com) is a Bolt React SPA with persistent SignalR live-update streams; Browser Bridge uses domcontentloaded + .bolt-page readinessSelector inside your authenticated SSO session.",
+    "Use \"read_main_view\" (~45 ms) to read active pull requests, repository files, pipeline runs, or work items without left-nav chrome."
+  ],
+  "pitfalls": [],
+  "routines": {
+    "read_main_view": {
+      "name": "read_main_view",
+      "description": "Extracts the active Azure DevOps pull request, source file, pipeline log summary, or work item from .bolt-page / [role='main'].",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "query",
+          "params": {
+            "operation": "innerText",
+            "maxChars": 60000,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": ".bolt-page, [role='main'], main, body" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "saveAs": "content",
+          "optional": false
+        }
+      ]
+    },
+    "filter_items": {
+      "name": "filter_items",
+      "description": "Applies keyword filtering in the active Azure DevOps list/board/PR filter bar and snapshots matching rows.",
+      "readOnly": false,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {
+        "keyword": { "type": "string", "description": "Filter keyword.", "required": true }
+      },
+      "steps": [
+        {
+          "op": "type",
+          "params": {
+            "text": "{{keyword}}",
+            "clear": true,
+            "submit": true,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": ".bolt-text-filterbaritem input, input[aria-label*='Filter'], input[placeholder*='Filter']" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "optional": false
+        },
+        {
+          "op": "snapshot",
+          "params": { "maxChars": 18000 },
+          "saveAs": "items",
+          "optional": false
+        }
+      ]
+    }
+  }
+}

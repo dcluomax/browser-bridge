@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
   "domain": "youtube.com",
-  "verifiedAt": "2026-11-18T19:50:00Z",
-  "updatedAt": "2026-11-18T19:50:00Z",
-  "updatedAtEpochS": 1795031400,
-  "speedupSummary": "Video search + results snapshot in ~2,040 ms via domcontentloaded + Polymer readinessSelector (avoids 8s-30s streaming onload stall)",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Video search + results snapshot in ~2,040 ms via domcontentloaded + Polymer readinessSelector; watch metadata & resilient transcript extraction",
   "accessProfile": {
     "preferredWaitUntil": "domcontentloaded",
     "hydrationSettleMs": 350,
@@ -13,8 +13,9 @@
     "preferredSnapshotFrames": "top"
   },
   "notes": [
-    "YouTube keeps streaming connections open; Browser Bridge defaults to waitUntil=domcontentloaded + 250 ms Polymer hydration.",
-    "Use routine \"search_videos\" for instant URL-based search or \"open_transcript\" on a watch page to extract full video transcripts."
+    "YouTube keeps streaming connections open; Browser Bridge defaults to waitUntil=domcontentloaded + Polymer readinessSelector.",
+    "Never pass CSS selectors like '#movie_player' to ref; pass root='#movie_player' on browser_snapshot or use a structured css locator.",
+    "Use \"search_videos\" for instant URL-based search, \"read_watch_details\" (~60 ms) for watch-page title/channel/description + stream inspection, or \"open_transcript\" for full captions."
   ],
   "pitfalls": [],
   "routines": {
@@ -22,8 +23,8 @@
       "name": "search_videos",
       "description": "Navigates directly to YouTube search results with domcontentloaded and snapshots matching videos.",
       "readOnly": false,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {
         "query": { "type": "string", "description": "Video search query.", "required": true }
       },
@@ -58,12 +59,43 @@
         }
       ]
     },
+    "read_watch_details": {
+      "name": "read_watch_details",
+      "description": "Reads the active YouTube watch-page title, channel, view count, description, and player state without comment-scroll bloat.",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "query",
+          "params": {
+            "operation": "innerText",
+            "maxChars": 30000,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": "ytd-watch-metadata, #above-the-fold, ytd-watch-flexy, main, body" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "saveAs": "metadata",
+          "optional": false
+        },
+        {
+          "op": "media",
+          "params": { "includeAudio": true, "scrollIntoView": false },
+          "saveAs": "media",
+          "optional": true
+        }
+      ]
+    },
     "open_transcript": {
       "name": "open_transcript",
       "description": "Expands the video description, opens the YouTube transcript panel, and returns full transcript text.",
       "readOnly": false,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {},
       "steps": [
         {
@@ -84,7 +116,7 @@
           "params": {
             "locator": {
               "steps": [
-                { "kind": "role", "value": "button", "name": "Show transcript" },
+                { "kind": "css", "value": "ytd-video-description-transcript-section-renderer button, button[aria-label*='Show transcript'], button[aria-label*='transcript']" },
                 { "kind": "nth", "index": 0 }
               ]
             }
@@ -98,7 +130,7 @@
             "maxChars": 50000,
             "locator": {
               "steps": [
-                { "kind": "css", "value": "ytd-transcript-renderer, #segments-container" },
+                { "kind": "css", "value": "ytd-transcript-renderer, #segments-container, ytd-engagement-panel-section-list-renderer[target-id*='transcript']" },
                 { "kind": "nth", "index": 0 }
               ]
             }

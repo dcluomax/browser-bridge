@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 2,
+  "domain": "sharepoint.com",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Eliminates 35,943 ms Office Online / SharePoint persistent-telemetry load timeouts (~1,600 ms via domcontentloaded + serviceWorkerNavigation) while preserving WacFrame child-iframe inspection",
+  "accessProfile": {
+    "preferredWaitUntil": "domcontentloaded",
+    "serviceWorkerNavigation": true,
+    "hydrationSettleMs": 300,
+    "readinessQuietMs": 80,
+    "readinessSelector": "#O365_MainLink_NavMenu, #WACViewPanel, [data-automation-id='CanvasLayout'], [role='main'], main",
+    "preferredSnapshotFrames": "all",
+    "directHttpBlocked": true,
+    "directHttpStatus": 401
+  },
+  "notes": [
+    "SharePoint Online and Office for the Web (/:x:/ Excel, /:w:/ Word, /:p:/ PowerPoint) keep persistent telemetry/co-authoring channels open that stall window.onload for 35+ seconds; Browser Bridge uses domcontentloaded + serviceWorkerNavigation=true.",
+    "Keep frames='all' on Office Online document/workbook URLs because the editable document surface renders inside the WacFrame / WebApplicationFrame child iframe (f1e... refs)."
+  ],
+  "pitfalls": [],
+  "routines": {
+    "read_page_or_workbook": {
+      "name": "read_page_or_workbook",
+      "description": "Snapshots a SharePoint page or Office Online workbook/document across all frames (capturing WacFrame child-iframe controls and grid content).",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "snapshot",
+          "params": { "frames": "all", "maxChars": 24000 },
+          "saveAs": "outline",
+          "optional": false
+        }
+      ]
+    },
+    "read_canvas_text": {
+      "name": "read_canvas_text",
+      "description": "Extracts clean article/wiki text from a modern SharePoint site page ([data-automation-id='CanvasLayout'] / main).",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "query",
+          "params": {
+            "operation": "innerText",
+            "maxChars": 50000,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": "[data-automation-id='CanvasLayout'], [role='main'], main, body" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "saveAs": "content",
+          "optional": false
+        }
+      ]
+    }
+  }
+}

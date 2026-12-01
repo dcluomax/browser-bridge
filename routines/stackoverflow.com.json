@@ -1,20 +1,22 @@
 {
   "schemaVersion": 2,
   "domain": "stackoverflow.com",
-  "verifiedAt": "2026-11-18T19:50:00Z",
-  "updatedAt": "2026-11-18T19:50:00Z",
-  "updatedAtEpochS": 1795031400,
-  "speedupSummary": "Auto-dismisses #onetrust-banner-sdk blocker + 1,200-char <pre><code> preservation + ~60 ms #mainbar Q&A extraction",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Auto-dismisses #onetrust-banner-sdk blocker + skips HTTP 403 anonymous blocks + broadened #mainbar/#content Q&A extraction in ~60 ms",
   "accessProfile": {
     "preferredWaitUntil": "domcontentloaded",
     "readinessQuietMs": 60,
-    "readinessSelector": "#mainbar, #question-header, main",
+    "readinessSelector": "#mainbar, #question-header, #content, [role='main'], main",
     "preferredSnapshotFrames": "top",
+    "directHttpBlocked": true,
+    "directHttpStatus": 403,
     "knownBlockers": ["<div#onetrust-banner-sdk>"]
   },
   "notes": [
-    "Stack Overflow / Stack Exchange displays an #onetrust-banner-sdk cookie banner on first visit; routines dismiss it automatically.",
-    "Use \"read_qa\" to read the full question, answers, and complete <pre><code> blocks from #mainbar."
+    "Stack Overflow / Stack Exchange blocks anonymous non-browser HTTP (403) and displays an #onetrust-banner-sdk cookie banner on first visit; routines operate inside your browser session and dismiss cookies automatically.",
+    "Use \"read_qa\" to read the full question, answers, and complete <pre><code> blocks across standard Q&A, Staging Ground, and Stack Exchange layouts."
   ],
   "pitfalls": [],
   "routines": {
@@ -22,8 +24,8 @@
       "name": "dismiss_cookies",
       "description": "Dismisses the OneTrust cookie banner if visible.",
       "readOnly": false,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {},
       "steps": [
         {
@@ -45,8 +47,8 @@
       "name": "search_questions",
       "description": "Dismisses optional cookie banner, searches Stack Overflow, and snapshots matching questions.",
       "readOnly": false,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {
         "query": { "type": "string", "description": "Technical search query.", "required": true }
       },
@@ -89,10 +91,10 @@
     },
     "read_qa": {
       "name": "read_qa",
-      "description": "Extracts the question, accepted/top answers, and code snippets from #mainbar.",
+      "description": "Extracts the question, accepted/top answers, and code snippets from #mainbar / #content.",
       "readOnly": true,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {},
       "steps": [
         {
@@ -102,7 +104,7 @@
             "maxChars": 60000,
             "locator": {
               "steps": [
-                { "kind": "css", "value": "#mainbar, main" },
+                { "kind": "css", "value": "#mainbar, #content, .question, [role='main'], main, body" },
                 { "kind": "nth", "index": 0 }
               ]
             }

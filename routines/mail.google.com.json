@@ -1,13 +1,14 @@
 {
   "schemaVersion": 2,
   "domain": "mail.google.com",
-  "verifiedAt": "2026-11-18T19:50:00Z",
-  "updatedAt": "2026-11-18T19:50:00Z",
-  "updatedAtEpochS": 1795031400,
-  "speedupSummary": "Skips Gmail infinite /bind long-polling onload hang via multi-hop redirect + domcontentloaded (9,032 ms+ -> ~950 ms); safe draft_compose stages emails without clicking Send",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Skips Gmail infinite /bind long-polling onload hang via serviceWorkerNavigation + domcontentloaded (9,032 ms+ -> ~920 ms); safe draft_compose stages emails without clicking Send",
   "accessProfile": {
     "preferredWaitUntil": "domcontentloaded",
-    "hydrationSettleMs": 220,
+    "serviceWorkerNavigation": true,
+    "hydrationSettleMs": 250,
     "readinessQuietMs": 75,
     "readinessSelector": "[role='main'], input[name='q'], [gh='tl']",
     "preferredSnapshotFrames": "top",
@@ -16,7 +17,7 @@
     "directHttpStatus": 401
   },
   "notes": [
-    "Gmail keeps persistent /mail/u/0/bind push channels open; Browser Bridge uses domcontentloaded + snapshotFrames=top.",
+    "Gmail uses a Service Worker and keeps persistent /mail/u/0/bind push channels + empty ad/chat iframes open; Browser Bridge uses serviceWorkerNavigation=true + domcontentloaded + snapshotFrames=top.",
     "Use \"search_mail\" (supports Gmail operators like 'from:alice newer_than:7d'), \"read_open_thread\", or \"draft_compose\" (stages To/Subject/Body safely without sending)."
   ],
   "pitfalls": [],
@@ -25,8 +26,8 @@
       "name": "search_mail",
       "description": "Submits a Gmail search query (e.g. 'is:unread from:boss') in input[name='q'] and snapshots matching threads.",
       "readOnly": false,
-      "verifiedAt": "2026-11-17T17:35:00Z",
-      "updatedAt": "2026-11-17T17:35:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {
         "query": { "type": "string", "description": "Gmail search query string.", "required": true }
       },
@@ -56,10 +57,10 @@
     },
     "read_open_thread": {
       "name": "read_open_thread",
-      "description": "Extracts the currently open Gmail thread subject, sender headers, and message bodies from [role='main'].",
+      "description": "Extracts the currently open Gmail thread subject, sender headers, and message bodies from [role='main'] / .nH.bkK.",
       "readOnly": true,
-      "verifiedAt": "2026-11-17T17:35:00Z",
-      "updatedAt": "2026-11-17T17:35:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {},
       "steps": [
         {
@@ -69,7 +70,7 @@
             "maxChars": 60000,
             "locator": {
               "steps": [
-                { "kind": "css", "value": "[role='main']" },
+                { "kind": "css", "value": "[role='main'], .nH.bkK, main, body" },
                 { "kind": "nth", "index": 0 }
               ]
             }

@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 2,
+  "domain": "leetcode.com",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Skips HTTP 403 & ad/analytics stalls via domcontentloaded + top-frame; resolves dual-Monaco strict_locator & <div.view-line>/<div.normal.absolute> click-cover pitfalls",
+  "accessProfile": {
+    "preferredWaitUntil": "domcontentloaded",
+    "hydrationSettleMs": 250,
+    "readinessQuietMs": 70,
+    "readinessSelector": "[data-track-load='description_content'], .monaco-editor, [role='main'], main",
+    "preferredSnapshotFrames": "top",
+    "actionSettleMs": 60,
+    "submitSettleMs": 100,
+    "dynamicDom": true,
+    "directHttpBlocked": true,
+    "directHttpStatus": 403,
+    "knownBlockers": ["<div.normal.absolute>", "<div.view-line>"]
+  },
+  "notes": [
+    "LeetCode mounts a secondary hidden Monaco instance so bare '.monaco-editor .view-lines' matches 2 elements; always append nth=0.",
+    "Monaco's hidden inputarea (role=textbox 'Code editor') is covered by <div.view-line>, and flexlayout tab labels can be covered by <div.normal.absolute>; focus the editor by clicking '.monaco-editor .view-lines' (nth=0) and use [data-e2e-locator='console-run-button'] to run testcases.",
+    "Use \"read_problem\" for clean statement/constraints, \"read_editor_code\" for visible editor code, or \"run_tests\" to execute sample testcases and read verdicts."
+  ],
+  "pitfalls": [],
+  "routines": {
+    "read_problem": {
+      "name": "read_problem",
+      "description": "Extracts the LeetCode problem title, statement, examples, and constraints without editor/discussion noise.",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "query",
+          "params": {
+            "operation": "innerText",
+            "maxChars": 40000,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": "[data-track-load='description_content'], .elfjS, [role='main'], main, body" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "saveAs": "problem",
+          "optional": false
+        }
+      ]
+    },
+    "read_editor_code": {
+      "name": "read_editor_code",
+      "description": "Reads visible code lines from the primary Monaco editor (.monaco-editor .view-lines nth=0).",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "query",
+          "params": {
+            "operation": "innerText",
+            "maxChars": 30000,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": ".monaco-editor .view-lines" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "saveAs": "code",
+          "optional": false
+        }
+      ]
+    },
+    "run_tests": {
+      "name": "run_tests",
+      "description": "Clicks LeetCode's Run button, waits for testcase execution to finish, and extracts the console verdict and outputs.",
+      "readOnly": false,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {},
+      "steps": [
+        {
+          "op": "click",
+          "params": {
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": "[data-e2e-locator='console-run-button'], button[aria-label='Run']" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "optional": false
+        },
+        {
+          "op": "waitFor",
+          "params": {
+            "timeoutSeconds": 20,
+            "state": "visible",
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": "[data-e2e-locator='console-result'], [data-e2e-locator='submission-result']" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "optional": true
+        },
+        {
+          "op": "query",
+          "params": {
+            "operation": "innerText",
+            "maxChars": 20000,
+            "locator": {
+              "steps": [
+                { "kind": "css", "value": "[data-e2e-locator='console-result'], .flexlayout__tab, main" },
+                { "kind": "nth", "index": 0 }
+              ]
+            }
+          },
+          "saveAs": "result",
+          "optional": false
+        }
+      ]
+    },
+    "search_problems": {
+      "name": "search_problems",
+      "description": "Searches the LeetCode problemset by keyword/number with domcontentloaded and snapshots matching problems.",
+      "readOnly": false,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {
+        "query": { "type": "string", "description": "Problem title, slug, or number.", "required": true }
+      },
+      "steps": [
+        {
+          "op": "navigate",
+          "params": {
+            "url": "https://leetcode.com/problemset/?search={{query:urlencode}}",
+            "waitUntil": "domcontentloaded"
+          },
+          "optional": false
+        },
+        {
+          "op": "snapshot",
+          "params": { "maxChars": 18000 },
+          "saveAs": "problems",
+          "optional": false
+        }
+      ]
+    }
+  }
+}

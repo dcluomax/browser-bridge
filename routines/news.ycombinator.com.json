@@ -1,18 +1,20 @@
 {
   "schemaVersion": 2,
   "domain": "news.ycombinator.com",
-  "verifiedAt": "2026-11-18T19:50:00Z",
-  "updatedAt": "2026-11-18T19:50:00Z",
-  "updatedAtEpochS": 1795031400,
-  "speedupSummary": "Flattens nested border=0 layout tables so all 30 front-page stories fit cleanly in 19.4 KB with zero snapshot truncation",
+  "verifiedAt": "2026-12-01T01:35:00Z",
+  "updatedAt": "2026-12-01T01:35:00Z",
+  "updatedAtEpochS": 1796088900,
+  "speedupSummary": "Flattens nested border=0 layout tables into 19.4 KB; direct Algolia URL/API search eliminates 15,062 ms cross-origin form-submit load stalls (~380 ms UI / ~80 ms JSON API)",
   "accessProfile": {
+    "preferredWaitUntil": "domcontentloaded",
     "readinessQuietMs": 60,
-    "readinessSelector": "#hnmain, table.itemlist, tr.athing",
+    "readinessSelector": "#hnmain, table.itemlist, tr.athing, .Story, .SearchResults",
     "preferredSnapshotFrames": "top"
   },
   "notes": [
     "Hacker News uses nested border=0 layout tables; Browser Bridge flattens layout tables so all 30 front-page stories fit cleanly in one snapshot.",
-    "Use \"read_front_page\" to read stories or \"search_hn\" to search via HN Algolia."
+    "Never pass tag names or CSS selectors such as 'form' to ref; pass e... handles from browser_snapshot or use a structured locator.",
+    "Use \"read_front_page\" to read stories, \"search_hn\" for instant Algolia URL navigation (avoiding 15s footer form-submit stalls), or \"search_hn_api\" (~80 ms) for structured JSON hits."
   ],
   "pitfalls": [],
   "routines": {
@@ -20,8 +22,8 @@
       "name": "read_front_page",
       "description": "Snapshots all 30 Hacker News stories with flattened layout tables.",
       "readOnly": true,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {},
       "steps": [
         {
@@ -34,26 +36,19 @@
     },
     "search_hn": {
       "name": "search_hn",
-      "description": "Submits a query to Hacker News Algolia search and snapshots matching discussions.",
+      "description": "Navigates directly to Hacker News Algolia search with domcontentloaded (avoiding 15s form-submit onload stalls) and snapshots matching discussions.",
       "readOnly": false,
-      "verifiedAt": "2026-11-17T09:45:00Z",
-      "updatedAt": "2026-11-17T09:45:00Z",
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
       "params": {
         "query": { "type": "string", "description": "Hacker News search query.", "required": true }
       },
       "steps": [
         {
-          "op": "type",
+          "op": "navigate",
           "params": {
-            "text": "{{query}}",
-            "clear": true,
-            "submit": true,
-            "locator": {
-              "steps": [
-                { "kind": "css", "value": "input[name='q']" },
-                { "kind": "nth", "index": 0 }
-              ]
-            }
+            "url": "https://hn.algolia.com/?q={{query:urlencode}}",
+            "waitUntil": "domcontentloaded"
           },
           "optional": false
         },
@@ -64,7 +59,7 @@
             "state": "visible",
             "locator": {
               "steps": [
-                { "kind": "css", "value": ".Story, main, body" },
+                { "kind": "css", "value": ".Story, .SearchResults, main, body" },
                 { "kind": "nth", "index": 0 }
               ]
             }
@@ -75,6 +70,28 @@
           "op": "snapshot",
           "params": { "maxChars": 18000 },
           "saveAs": "results",
+          "optional": false
+        }
+      ]
+    },
+    "search_hn_api": {
+      "name": "search_hn_api",
+      "description": "Queries the public HN Algolia REST API directly for structured story/comment JSON hits in ~80 ms.",
+      "readOnly": true,
+      "verifiedAt": "2026-12-01T01:35:00Z",
+      "updatedAt": "2026-12-01T01:35:00Z",
+      "params": {
+        "query": { "type": "string", "description": "Hacker News search query.", "required": true },
+        "limit": { "type": "string", "description": "Hits per page (1-50).", "required": false, "default": "20" }
+      },
+      "steps": [
+        {
+          "op": "fetch",
+          "params": {
+            "url": "https://hn.algolia.com/api/v1/search?query={{query:urlencode}}&hitsPerPage={{limit:urlencode}}",
+            "method": "GET"
+          },
+          "saveAs": "hitsJson",
           "optional": false
         }
       ]
