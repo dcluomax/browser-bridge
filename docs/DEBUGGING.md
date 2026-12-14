@@ -153,6 +153,20 @@ and resource entries. Unavailable timing remains null. Cross-origin detail requi
 the server's Timing-Allow-Origin permission. These point samples are not Web Vitals
 or Browser Bridge benchmarks.
 
+## Navigation and screenshot latency
+
+Browser Bridge checks the requested navigation state when the browser reports
+a document, response or tab change. If an update is missing, it checks the tab
+at intervals of 50 to 250 ms during the load. An explicit `waitUntil: "load"`
+still waits for completion. The service-worker response grace period still applies.
+
+Screenshots retain the browser's encoded bytes unless a crop or resize is needed.
+For an active Chromium viewport, the extension skips the layout query. If the
+targeted capture is still pending after three seconds, the extension also tries
+the visible window. It discards that image if the active tab changes. This early
+fallback never activates a background tab and does not apply to full-page or
+element captures. Three seconds is not an overall timeout.
+
 ## Chromium request mocks
 
 Request interception is an explicit write operation. It uses the existing debugger

@@ -261,6 +261,19 @@ export function watchNavigation(tabId: number, expectedUrl?: string, trace = fal
   const events: Array<Record<string, unknown>> = [];
   const record = (event: string, details: object) => { if (trace && events.length < 50) events.push({ event, ...details }); };
   const opened: number[] = [];
+  const changes = new EventTarget();
+  const notify = () => changes.dispatchEvent(new Event('change'));
+  const waitForChange = (ms: number) => new Promise<boolean>((resolve) => {
+    const wake = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    const timer = setTimeout(() => {
+      changes.removeEventListener('change', wake);
+      resolve(false);
+    }, ms);
+    changes.addEventListener('change', wake, { once: true });
+  });
   const acceptCommit = (url: string) => {
     sawLoading = true;
     committed = true;
@@ -277,7 +290,8 @@ export function watchNavigation(tabId: number, expectedUrl?: string, trace = fal
       complete = false;
     } else if (info.status === 'complete' && sawLoading && (!expectedUrl || committed)) {
       complete = true;
-    }
+    } else return;
+    notify();
   };
   const onCommitted = (details: chrome.webNavigation.WebNavigationTransitionCallbackDetails) => {
     if (details.tabId !== tabId || details.frameId !== 0) return;
@@ -285,6 +299,7 @@ export function watchNavigation(tabId: number, expectedUrl?: string, trace = fal
     pendingCommit = details.url;
     if (expectedBase && stripHash(details.url) !== expectedBase && stripHash(details.url) !== stripHash(responseUrl)) return;
     acceptCommit(details.url);
+    notify();
   };
   const onDomLoaded = (details: chrome.webNavigation.WebNavigationFramedCallbackDetails) => {
     if (details.tabId !== tabId || details.frameId !== 0) return;
@@ -294,6 +309,7 @@ export function watchNavigation(tabId: number, expectedUrl?: string, trace = fal
     sawLoading = true;
     committed = true;
     domLoaded = true;
+    notify();
   };
   const onResponse = (details: ResponseDetails): undefined => {
     if (details.tabId === tabId) record('response', { url: details.url, requestId: details.requestId, statusCode: details.statusCode });
@@ -310,6 +326,7 @@ export function watchNavigation(tabId: number, expectedUrl?: string, trace = fal
         responseUrl = details.url;
         status = details.statusCode;
         if (pendingCommit && stripHash(pendingCommit) === stripHash(details.url)) acceptCommit(pendingCommit);
+        notify();
       }
     }
     return undefined;
@@ -319,6 +336,7 @@ export function watchNavigation(tabId: number, expectedUrl?: string, trace = fal
     if (details.tabId !== tabId || details.frameId !== 0 || (currentUrl && stripHash(details.url) !== stripHash(currentUrl))) return;
     if (/ERR_ABORTED|NS_BINDING_ABORTED|2152398850/.test(details.error)) aborted = details.error;
     else navigationError = details.error;
+    notify();
   };
   const onCreated = (tab: chrome.tabs.Tab) => {
     if (tab.openerTabId === tabId && tab.id !== undefined) opened.push(tab.id);
@@ -331,15 +349,14 @@ export function watchNavigation(tabId: number, expectedUrl?: string, trace = fal
     async wait(startTimeoutMs, loadTimeoutMs, waitUntil = 'load', swGraceMs = 200) {
       const start = Date.now();
       const deadline = start + loadTimeoutMs;
+      const startDeadline = Math.min(deadline, start + startTimeoutMs);
       let domLoadedAt = 0;
       let completeAt = 0;
-      while (!sawLoading && !navigationError && Date.now() - start < Math.min(startTimeoutMs, loadTimeoutMs)) {
-        await sleep(30);
-        if (!sawLoading) {
-          const tab = await api.tabs.get(tabId).catch(() => undefined);
-          if (!tab) return { navigated: false, loaded: false, status };
-          if (tab.status === 'loading') sawLoading = true;
-        }
+      while (!sawLoading && !navigationError && Date.now() < startDeadline) {
+        if (await waitForChange(Math.min(30, startDeadline - Date.now()))) continue;
+        const tab = await api.tabs.get(tabId).catch(() => undefined);
+        if (!tab) return { navigated: false, loaded: false, status };
+        if (tab.status === 'loading') sawLoading = true;
       }
       if (!sawLoading) return { navigated: false, loaded: !navigationError && !aborted && !expectedUrl, status, error: navigationError ?? aborted };
       let docReadyAt = 0;
@@ -361,11 +378,18 @@ export function watchNavigation(tabId: number, expectedUrl?: string, trace = fal
         if ((documentReady || domLoaded) && committed && docReadyAt === 0) docReadyAt = Date.now();
         return documentReady && isResponseReady();
       };
+      // Poll only as a backstop for missing tab updates. The header grace period has its own deadline.
+      let pollMs = 50;
       while (!reached() && !navigationError && Date.now() < deadline) {
-        await sleep(50);
+        const now = Date.now();
+        const grace = docReadyAt + swGraceMs - now;
+        const delay = docReadyAt > 0 && requestId === undefined && grace > 0 ? Math.min(grace, pollMs) : pollMs;
+        if (await waitForChange(Math.min(delay, deadline - now))) continue;
+        if (reached() || navigationError) break;
         const tab = await api.tabs.get(tabId).catch(() => undefined);
         if (!tab) break;
         if (tab.status === 'complete' && (!expectedUrl || committed)) complete = true;
+        pollMs = Math.min(pollMs * 2, 250);
       }
       const finalReached = reached();
       const domUsable = (domLoaded || complete) && committed && isResponseReady() && !navigationError && !aborted;
@@ -391,6 +415,7 @@ export function watchNavigation(tabId: number, expectedUrl?: string, trace = fal
 
 function toBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
+  if ('toBase64' in bytes && typeof bytes.toBase64 === 'function') return bytes.toBase64();
   let binary = '';
   const chunk = 0x8000;
   for (let i = 0; i < bytes.length; i += chunk) {
@@ -425,7 +450,8 @@ export interface Screenshot {
   background?: boolean;
 }
 
-function fromBase64(data: string): Uint8Array {
+function fromBase64(data: string): Uint8Array<ArrayBuffer> {
+  if ('fromBase64' in Uint8Array && typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(data);
   const binary = atob(data);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -433,14 +459,14 @@ function fromBase64(data: string): Uint8Array {
 }
 
 async function finalizeScreenshot(
-  rawBytes: Uint8Array,
+  data: string,
   mimeType: string,
   quality: number,
   maxWidth: number,
   background: boolean,
   crop?: { x: number; y: number; width: number; height: number },
 ): Promise<Screenshot> {
-  const blob = new Blob([rawBytes as BlobPart], { type: mimeType });
+  const blob = new Blob([fromBase64(data)], { type: mimeType });
   const bitmap = await createImageBitmap(blob);
   const srcX = crop ? Math.max(0, Math.round(crop.x)) : 0;
   const srcY = crop ? Math.max(0, Math.round(crop.y)) : 0;
@@ -449,22 +475,76 @@ async function finalizeScreenshot(
 
   if (!crop && srcW <= maxWidth) {
     bitmap.close();
-    return { mimeType, data: toBase64(rawBytes.buffer.slice(rawBytes.byteOffset, rawBytes.byteOffset + rawBytes.byteLength) as ArrayBuffer), width: srcW, height: srcH, background };
+    return { mimeType, data, width: srcW, height: srcH, background };
   }
 
   const scale = Math.min(1, maxWidth / srcW, 16384 / srcH);
   const width = Math.max(1, Math.round(srcW * scale));
   const height = Math.max(1, Math.round(srcH * scale));
   const canvas = new OffscreenCanvas(width, height);
-  const context = canvas.getContext('2d');
-  if (!context) {
+  try {
+    const context = canvas.getContext('2d');
+    if (!context) throw new BridgeError('screenshot_failed', 'Canvas is unavailable for resizing.');
+    context.drawImage(bitmap, srcX, srcY, srcW, srcH, 0, 0, width, height);
+  } finally {
     bitmap.close();
-    throw new BridgeError('screenshot_failed', 'Canvas is unavailable for resizing.');
   }
-  context.drawImage(bitmap, srcX, srcY, srcW, srcH, 0, 0, width, height);
-  bitmap.close();
   const resized = await canvas.convertToBlob({ type: mimeType, quality: quality / 100 });
   return { mimeType, data: toBase64(await resized.arrayBuffer()), width, height, background };
+}
+
+function screenshotData(dataUrl: string, format: 'png' | 'jpeg'): string {
+  const prefix = `data:image/${format};base64,`;
+  if (!dataUrl.startsWith(prefix) || dataUrl.length === prefix.length) {
+    throw new BridgeError('screenshot_failed', `The browser did not return a ${format} image.`);
+  }
+  return dataUrl.slice(prefix.length);
+}
+
+async function captureVisible(tab: chrome.tabs.Tab, format: 'png' | 'jpeg', quality: number, pending?: Promise<string>): Promise<string> {
+  // captureVisibleTab targets a window, not a tab. Discard even a switch away and back.
+  let valid = true;
+  const onActivated = (info: chrome.tabs.OnActivatedInfo) => {
+    if (info.windowId === tab.windowId && info.tabId !== tab.id) valid = false;
+  };
+  const requireTarget = async () => {
+    const current = await api.tabs.get(tab.id!);
+    if (!valid || !current.active || current.windowId !== tab.windowId || current.id !== tab.id) {
+      throw new BridgeError('screenshot_failed', 'The active tab changed during capture. Retry on the target tab.');
+    }
+  };
+  const read = async () => {
+    await requireTarget();
+    const url = await api.tabs.captureVisibleTab(tab.windowId, format === 'png' ? { format } : { format, quality });
+    await requireTarget();
+    return screenshotData(url, format);
+  };
+  api.tabs.onActivated.addListener(onActivated);
+  try {
+    if (!pending) return await read();
+    // A switch or quota limit must not cancel the original capture or extend its deadline.
+    const backup = read().catch((error: unknown) => {
+      if (valid) console.warn('[browser-bridge] Visible screenshot unavailable; waiting for the tab capture.', error);
+      return pending;
+    });
+    return await Promise.race([pending, backup]);
+  } finally {
+    valid = false;
+    api.tabs.onActivated.removeListener(onActivated);
+  }
+}
+
+async function captureActiveViewport(tab: chrome.tabs.Tab, format: 'png' | 'jpeg', quality: number): Promise<string> {
+  const capture = cdp.captureScreenshot(tab.id!, { format, quality });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const slow = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 3_000); });
+  try {
+    const data = await Promise.race([capture, slow]);
+    if (data !== null) return data;
+    return await captureVisible(tab, format, quality, capture);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -489,6 +569,10 @@ export async function captureScreenshot(tab: chrome.tabs.Tab, options: Screensho
     }
     if (canAttach) {
       try {
+        if (tab.active && !options.clip && !options.fullPage) {
+          const data = await captureActiveViewport(tab, format, quality);
+          return await finalizeScreenshot(data, mimeType, quality, maxWidth, false);
+        }
         let clip: cdp.CdpClip | undefined;
         let emulateSize: { width: number; height: number } | undefined;
         let beyond = false;
@@ -517,7 +601,7 @@ export async function captureScreenshot(tab: chrome.tabs.Tab, options: Screensho
           beyond = true;
         }
         const base64 = await cdp.captureScreenshot(tab.id, { format, quality, captureBeyondViewport: beyond, clip, emulateSize });
-        return await finalizeScreenshot(fromBase64(base64), mimeType, quality, maxWidth, !tab.active);
+        return await finalizeScreenshot(base64, mimeType, quality, maxWidth, !tab.active);
       } catch (error) {
         if (error instanceof BridgeError) throw error;
         await cdp.detach(tab.id);
@@ -550,8 +634,7 @@ export async function captureScreenshot(tab: chrome.tabs.Tab, options: Screensho
     const details: Record<string, unknown> = format === 'png' ? { format } : { format, quality };
     if (rect) details.rect = rect;
     const dataUrl = await firefoxTabs.captureTab(tab.id, details);
-    const bytes = new Uint8Array(await (await fetch(dataUrl)).arrayBuffer());
-    return await finalizeScreenshot(bytes, mimeType, quality, maxWidth, !tab.active);
+    return await finalizeScreenshot(screenshotData(dataUrl, format), mimeType, quality, maxWidth, !tab.active);
   }
 
   // 3. Fallback: captureVisibleTab (activates the tab when needed)
@@ -562,17 +645,17 @@ export async function captureScreenshot(tab: chrome.tabs.Tab, options: Screensho
     await api.tabs.update(tab.id!, { active: true });
     await sleep(300);
   }
-  let dataUrl = '';
-  for (let attempt = 0; attempt < 3 && !dataUrl; attempt++) {
+  let data = '';
+  for (let attempt = 0; attempt < 3 && !data; attempt++) {
     try {
-      dataUrl = await api.tabs.captureVisibleTab(tab.windowId, format === 'png' ? { format } : { format, quality });
+      data = await captureVisible(tab, format, quality);
     } catch (error) {
+      if (error instanceof BridgeError) throw error;
       const message = error instanceof Error ? error.message : String(error);
       if (attempt === 2) throw new BridgeError('screenshot_failed', `Could not capture the tab (${message}). Make sure its window is not minimized.`);
       await sleep(600);
     }
   }
-  const bytes = new Uint8Array(await (await fetch(dataUrl)).arrayBuffer());
   const crop = options.clip
     ? {
         x: options.clip.viewportX * options.clip.dpr,
@@ -581,7 +664,7 @@ export async function captureScreenshot(tab: chrome.tabs.Tab, options: Screensho
         height: options.clip.height * options.clip.dpr,
       }
     : undefined;
-  return await finalizeScreenshot(bytes, mimeType, quality, maxWidth, false, crop);
+  return await finalizeScreenshot(data, mimeType, quality, maxWidth, false, crop);
 }
 
 export async function ensureMainWebMcp(tabId: number): Promise<void> {

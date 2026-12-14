@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { setImmediate as flush } from 'node:timers/promises';
 import { build } from 'esbuild';
 
 let responses = [];
@@ -10,7 +12,8 @@ const event = () => {
 };
 globalThis.chrome = {
   action: {},
-  tabs: { onUpdated: event(), onCreated: event(), get: async () => ({ status: 'complete' }) },
+  tabs: { onUpdated: event(), onCreated: event(), onActivated: event(), get: async () => ({ status: 'complete' }), captureVisibleTab: async () => '' },
+  debugger: { onDetach: event(), onEvent: event(), attach: async () => {}, detach: async () => {}, sendCommand: async () => ({}) },
   webNavigation: { onCommitted: event(), onDOMContentLoaded: event(), onErrorOccurred: event() },
   webRequest: { onHeadersReceived: event(), onResponseStarted: event() },
   scripting: {
@@ -21,8 +24,102 @@ globalThis.chrome = {
   },
 };
 const bundle = await build({ entryPoints: ['src/background/page.ts'], bundle: true, platform: 'node', format: 'esm', write: false });
-const { callAllFrames, callFrame, watchNavigation } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
+const { callAllFrames, callFrame, captureScreenshot, watchNavigation } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
 const tab = { id: 1, url: 'https://example.test/' };
+
+function screenshotFixture(t) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const target = { ...tab, windowId: 7, active: true };
+  const direct = Promise.withResolvers();
+  const png = readFileSync('static/icons/icon-128.png').toString('base64');
+  const calls = [];
+  t.mock.method(chrome.debugger, 'sendCommand', async (_tab, method, params) => {
+    calls.push({ method, params });
+    if (method === 'Page.captureScreenshot') return direct.promise;
+    if (method === 'Page.getLayoutMetrics') return { cssVisualViewport: { pageX: 7, pageY: 42, clientWidth: 128, clientHeight: 128 } };
+    return {};
+  });
+  t.mock.method(chrome.tabs, 'get', async () => target);
+  const visible = t.mock.method(chrome.tabs, 'captureVisibleTab', async () => `data:image/png;base64,${png}`);
+  const bitmap = globalThis.createImageBitmap;
+  globalThis.createImageBitmap = async () => ({ width: 128, height: 128, close() {} });
+  t.after(() => {
+    chrome.debugger.onDetach.emit({ tabId: target.id }, 'target_closed');
+    globalThis.createImageBitmap = bitmap;
+  });
+  return { target, direct, png, calls, visible };
+}
+
+test('active viewport returns the original image without a layout read, binary re-encode or late fallback', async (t) => {
+  const { target, direct, png, calls, visible } = screenshotFixture(t);
+  const encode = t.mock.method(globalThis, 'btoa');
+  direct.resolve({ data: png });
+  assert.deepEqual(await captureScreenshot(target, { format: 'png' }), {
+    data: png, mimeType: 'image/png', width: 128, height: 128, background: false,
+  });
+  t.mock.timers.tick(31_000);
+  await flush();
+  assert.equal(calls.some(({ method }) => method === 'Page.getLayoutMetrics'), false);
+  assert.equal(encode.mock.callCount(), 0);
+  assert.equal(visible.mock.callCount(), 0);
+});
+
+test('a stalled active viewport can finish through the same visible tab before the CDP timeout', async (t) => {
+  const { target, direct, png, visible } = screenshotFixture(t);
+  const shot = captureScreenshot(target, { format: 'png' });
+  await flush();
+  t.mock.timers.tick(4_000);
+  await flush();
+  assert.equal(visible.mock.callCount(), 1);
+  assert.deepEqual(visible.mock.calls[0].arguments, [target.windowId, { format: 'png' }]);
+  assert.equal((await shot).data, png);
+  direct.resolve({ data: png });
+});
+
+test('a switch away and back discards the window capture and retains the targeted result', async (t) => {
+  const { target, direct, png, visible } = screenshotFixture(t);
+  visible.mock.mockImplementation(async () => {
+    chrome.tabs.onActivated.emit({ windowId: target.windowId, tabId: 2 });
+    chrome.tabs.onActivated.emit({ windowId: target.windowId, tabId: target.id });
+    return 'data:image/png;base64,AAAA';
+  });
+  const shot = captureScreenshot(target, { format: 'png' });
+  await flush();
+  t.mock.timers.tick(4_000);
+  await flush();
+  assert.equal(visible.mock.callCount(), 1);
+  direct.resolve({ data: png });
+  assert.equal((await shot).data, png);
+});
+
+test('a delayed active-tab check cannot start a window capture after CDP has finished', async (t) => {
+  const { target, direct, png, visible } = screenshotFixture(t);
+  const checking = Promise.withResolvers();
+  chrome.tabs.get.mock.mockImplementation(() => checking.promise);
+  const shot = captureScreenshot(target, { format: 'png' });
+  await flush();
+  t.mock.timers.tick(4_000);
+  await flush();
+  assert.equal(chrome.tabs.get.mock.callCount(), 1);
+  direct.resolve({ data: png });
+  assert.equal((await shot).data, png);
+  checking.resolve(target);
+  await flush();
+  assert.equal(visible.mock.callCount(), 0);
+});
+
+test('a slow background capture uses the scrolled viewport, never the active window', async (t) => {
+  const { target, direct, png, calls, visible } = screenshotFixture(t);
+  const shot = captureScreenshot({ ...target, active: false }, { format: 'png' });
+  await flush();
+  t.mock.timers.tick(4_000);
+  await flush();
+  direct.resolve({ data: png });
+  assert.equal((await shot).background, true);
+  assert.equal(visible.mock.callCount(), 0);
+  assert.deepEqual(calls.find(({ method }) => method === 'Page.captureScreenshot').params.clip,
+    { x: 7, y: 42, width: 128, height: 128, scale: 1 });
+});
 
 test('strict multi-frame reads reject partial errors instead of claiming absence', async () => {
   responses = [{ frameId: 0, result: { ok: false } }, { frameId: 3, result: { err: 'frame unavailable' } }];
@@ -55,6 +152,58 @@ test('permission failures are not swallowed by strict reads', async () => {
     await assert.rejects(callAllFrames(tab, 'hasText', ['missing'], true), /cannot be scripted/);
   } finally {
     injectionError = undefined;
+  }
+});
+
+test('matching document events wake a pending navigation without a timer tick or a tab lookup', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+  const get = t.mock.method(chrome.tabs, 'get');
+  const frame = { tabId: 1, frameId: 0, url: 'https://example.test/next' };
+  const watcher = watchNavigation(1, frame.url);
+  try {
+    let result;
+    const waiting = watcher.wait(100, 1000, 'domcontentloaded').then((value) => { result = value; });
+    chrome.tabs.onUpdated.emit(1, { status: 'loading' });
+    await flush();
+    chrome.webRequest.onResponseStarted.emit({ ...frame, type: 'main_frame', requestId: 'r1', statusCode: 200 });
+    chrome.webNavigation.onCommitted.emit(frame);
+    chrome.webNavigation.onDOMContentLoaded.emit({ ...frame, frameId: 2 });
+    await flush();
+    assert.equal(result, undefined);
+    chrome.webNavigation.onDOMContentLoaded.emit(frame);
+    await flush();
+    assert.equal(result?.loaded, true);
+    assert.equal(result.status, 200);
+    assert.equal(get.mock.callCount(), 0);
+    await waiting;
+  } finally {
+    watcher.dispose();
+  }
+});
+
+test('a missing completion event still resolves via bounded tab checks, not DOMContentLoaded alone', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+  let status = 'loading';
+  const get = t.mock.method(chrome.tabs, 'get', async () => ({ status }));
+  const frame = { tabId: 1, frameId: 0, url: 'https://example.test/slow' };
+  const watcher = watchNavigation(1, frame.url);
+  try {
+    chrome.webRequest.onResponseStarted.emit({ ...frame, type: 'main_frame', requestId: 'r2', statusCode: 200 });
+    chrome.webNavigation.onCommitted.emit(frame);
+    chrome.webNavigation.onDOMContentLoaded.emit(frame);
+    const waiting = watcher.wait(100, 2000, 'load');
+    for (let i = 0; i < 20; i++) {
+      t.mock.timers.tick(50);
+      await flush();
+    }
+    assert.ok(get.mock.callCount() <= 6);
+    status = 'complete';
+    t.mock.timers.tick(250);
+    const result = await waiting;
+    assert.equal(result.loaded, true);
+    assert.ok(result.loadMs >= 1000 && result.loadMs <= 1250);
+  } finally {
+    watcher.dispose();
   }
 });
 
